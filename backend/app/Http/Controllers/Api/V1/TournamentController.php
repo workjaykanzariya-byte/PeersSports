@@ -47,7 +47,8 @@ class TournamentController extends Controller
         if ($search = $request->query('q')) {
             $query->where(fn ($q) => $q->where('title', 'like', "%{$search}%")
                 ->orWhere('city', 'like', "%{$search}%")
-                ->orWhere('venue', 'like', "%{$search}%"));
+                ->orWhere('venue', 'like', "%{$search}%")
+                ->orWhereHas('organisation', fn ($oq) => $oq->where('name', 'like', "%{$search}%")));
         }
 
         $sort = $request->query('sort', 'date');
@@ -55,7 +56,19 @@ class TournamentController extends Controller
             ? $query->withCount('registrations')->orderByDesc('registrations_count')
             : $query->orderBy('start_date');
 
-        return response()->json($query->paginate(12));
+        $paginated = $query->paginate(12)->toArray();
+        $paginated['counts'] = [
+            'all' => Tournament::count(),
+            'live' => Tournament::where('status', 'live')->count(),
+            'upcoming' => Tournament::where('status', 'upcoming')->count(),
+            'completed' => Tournament::whereIn('status', ['recent', 'completed'])->count(),
+            'play_days' => Tournament::whereDate('start_date', '<=', now()->addDays(7))
+                ->whereDate('end_date', '>=', now())
+                ->count(),
+        ];
+        $paginated['venues'] = Tournament::select('venue')->distinct()->orderBy('venue')->pluck('venue');
+
+        return response()->json($paginated);
     }
 
     public function show(Request $request, string $slug): JsonResponse
@@ -189,6 +202,17 @@ class TournamentController extends Controller
         $tournament->delete();
 
         return response()->json(['message' => 'Tournament deleted.']);
+    }
+
+    public function toggleRegistrations(Request $request, string $slug): JsonResponse
+    {
+        $tournament = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($tournament->organisation, $request->user(), 'admin');
+        $tournament->update(['accept_registrations' => ! $tournament->accept_registrations]);
+
+        return response()->json([
+            'accept_registrations' => $tournament->fresh()->accept_registrations,
+        ]);
     }
 
     public function register(Request $request, string $slug): JsonResponse

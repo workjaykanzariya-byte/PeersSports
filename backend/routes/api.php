@@ -81,6 +81,7 @@ Route::prefix('v1')->group(function () {
 
         Route::post('/tournaments', [TournamentController::class, 'store']);
         Route::patch('/tournaments/{slug}', [TournamentController::class, 'update']);
+        Route::post('/tournaments/{slug}/toggle-registrations', [TournamentController::class, 'toggleRegistrations']);
         Route::delete('/tournaments/{slug}', [TournamentController::class, 'destroy']);
         Route::post('/tournaments/{slug}/draws', [TournamentController::class, 'generateDraws']);
         Route::patch('/matches/{matchId}/score', [TournamentController::class, 'updateScore']);

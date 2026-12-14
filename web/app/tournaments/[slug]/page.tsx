@@ -2,8 +2,9 @@
 
 import { use, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, MapPin, Share2, Settings } from 'lucide-react';
+import { Calendar, MapPin, Share2, Users, Smartphone } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
 import { EmptyState, ErrorRetry } from '@/components/ui/StateViews';
@@ -21,6 +22,7 @@ const TABS = [
 
 export default function TournamentDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const router = useRouter();
   const [tab, setTab] = useState<(typeof TABS)[number]>('Overview');
   const [copied, setCopied] = useState(false);
 
@@ -47,19 +49,44 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
   if (isError) return <div className="shell py-12"><ErrorRetry message="Could not load tournament." onRetry={() => refetch()} /></div>;
   if (!tournament) return <div className="shell py-12"><EmptyState title="Tournament not found" ctaLabel="Browse Tournaments" ctaHref="/tournaments" /></div>;
 
-  const isStaff = tournament.my_role && ['owner', 'admin', 'moderator', 'scorer'].includes(tournament.my_role);
+  const isStaff = Boolean(tournament.my_role && ['owner', 'admin', 'moderator', 'scorer'].includes(tournament.my_role));
+  const isOwner = tournament.my_role === 'owner';
   const completedMatches = (tournament.fixtures ?? []).filter((m) => m.status === 'completed');
+
+  async function toggleRegs() {
+    await api.post(`/tournaments/${slug}/toggle-registrations`);
+    refetch();
+  }
+
+  async function deleteTournament() {
+    if (!confirm(`Delete "${tournament?.title}"?`)) return;
+    await api.del(`/tournaments/${slug}`);
+    router.push('/publish');
+  }
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen pb-14">
       <section className="bg-[#050B17] py-12 text-white">
-        <div className="shell flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div className="space-y-3">
-            <span className="inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
-              {tournament.sport} · {tournament.format.replace('_', ' ')} · {tournament.status}
-            </span>
+        <div className="shell grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              {tournament.organisation && (
+                <Link href={`/c/${tournament.organisation.slug}`} className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#38BDF8] hover:bg-white/20">
+                  {tournament.organisation.name}
+                </Link>
+              )}
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  tournament.accept_registrations ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+                }`}
+              >
+                {tournament.accept_registrations ? 'Registrations Open' : 'Registrations Closed'}
+              </span>
+            </div>
+
             <h1 className="text-2xl font-semibold sm:text-4xl">{tournament.title}</h1>
             <div className="flex flex-wrap gap-4 text-sm text-[#CBD5E1]">
+              <span className="uppercase text-xs font-semibold text-[#38BDF8] self-center">{tournament.sport}</span>
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="h-4 w-4 text-[#38BDF8]" />
                 {new Date(tournament.start_date).toLocaleDateString('en-IN')} –{' '}
@@ -69,39 +96,80 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
                 <MapPin className="h-4 w-4 text-[#FB7185]" />
                 {tournament.venue}, {tournament.city}
               </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Users className="h-4 w-4 text-[#38BDF8]" />
+                {(tournament.registrations ?? []).length} entries
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {tournament.accept_registrations && (
+                <GalaxyButton href={`/tournaments/${tournament.slug}/register`} variant="gradient" size="sm">
+                  Register
+                </GalaxyButton>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(window.location.href);
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 2000);
+                }}
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 px-4 text-xs font-semibold hover:bg-white/10"
+              >
+                <Share2 className="h-4 w-4" /> {copied ? 'Link Copied' : 'Share'}
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                navigator.clipboard?.writeText(window.location.href);
-                setCopied(true);
-                setTimeout(() => setCopied(false), 2000);
-              }}
-              className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 px-4 text-xs font-semibold hover:bg-white/10"
-            >
-              <Share2 className="h-4 w-4" /> {copied ? 'Link Copied' : 'Share'}
-            </button>
-            {isStaff && (
-              <Link
-                href={`/tournaments/${tournament.slug}/manage`}
-                className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-xs font-semibold hover:bg-white/20"
-              >
-                <Settings className="h-4 w-4" /> Organiser Desk
-              </Link>
-            )}
-            {tournament.accept_registrations !== false && (
-              <GalaxyButton href={`/tournaments/${tournament.slug}/register`} variant="gradient" size="sm">
-                Register Now
-              </GalaxyButton>
-            )}
+          <div className="lg:col-span-4 rounded-2xl border border-white/15 bg-white/5 p-5 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#38BDF8]">
+              <Smartphone className="h-4 w-4" /> Live Scoring &amp; Updates
+            </div>
+            <p className="text-xs text-[#CBD5E1]">
+              Follow ball-by-ball scores, QR passes, and instant match alerts in the Peers Sports app.
+            </p>
+            <GalaxyButton href="/download" variant="transparent-light" size="sm" className="w-full">
+              Get the app
+            </GalaxyButton>
           </div>
         </div>
       </section>
 
       <div className="shell mt-8 space-y-6">
+        {isStaff && (
+          <div className="rounded-2xl border border-[#1D4ED8]/30 bg-white p-5 shadow-sm space-y-3">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#1D4ED8]">
+              Organiser Controls ({tournament.my_role})
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs font-semibold">
+              <Link href={`/tournaments/${slug}/manage`} className="rounded-full bg-[#0F172A] px-3.5 py-2 text-white">
+                Review registrations
+              </Link>
+              <Link href={`/tournaments/${slug}/manage`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
+                Draws, check-in &amp; matches
+              </Link>
+              <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
+                Edit posters
+              </Link>
+              <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
+                Edit public listing
+              </Link>
+              <button type="button" onClick={toggleRegs} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#1D4ED8]">
+                {tournament.accept_registrations ? 'Close registration' : 'Open registration'}
+              </button>
+              <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
+                Edit registration dates
+              </Link>
+              {isOwner && (
+                <button type="button" onClick={deleteTournament} className="rounded-full border border-rose-200 px-3.5 py-2 text-[#E11D48] hover:bg-rose-50">
+                  Delete tournament
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
           {TABS.map((t) => (
             <button
@@ -179,7 +247,7 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
 
           {tab === 'Events' && (
             <div className="space-y-3">
-              <h2 className="text-xl font-semibold text-[#0F172A]">Categories &amp; Entry Fees</h2>
+              <h2 className="text-xl font-semibold text-[#0F172A]">Divisions &amp; Entry Fees</h2>
               {(tournament.categories ?? []).map((cat) => (
                 <div key={cat.id} className="flex items-center justify-between rounded-xl border border-[#DDE3EE] p-4">
                   <div>

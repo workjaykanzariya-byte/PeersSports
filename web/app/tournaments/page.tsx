@@ -9,14 +9,6 @@ import type { Auction, Tournament } from '@/lib/api/types';
 import { GalaxyButton } from '@/components/galaxy-button';
 import { EmptyState, ErrorRetry, LoadingCards } from '@/components/ui/StateViews';
 
-const STATUS_TABS = [
-  { key: 'all', label: 'All' },
-  { key: 'live', label: 'Live' },
-  { key: 'upcoming', label: 'Upcoming' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'play_days', label: 'Play days' },
-];
-
 const SPORTS = [
   { slug: 'cricket', label: 'Cricket' },
   { slug: 'badminton', label: 'Badminton' },
@@ -37,6 +29,7 @@ const SPORTS = [
 export default function TournamentsPage() {
   const [mode, setMode] = useState<'tournaments' | 'auctions'>('tournaments');
   const [status, setStatus] = useState('all');
+  const [auctionStatus, setAuctionStatus] = useState<'upcoming' | 'completed'>('upcoming');
   const [sport, setSport] = useState('');
   const [venue, setVenue] = useState('');
   const [q, setQ] = useState('');
@@ -52,22 +45,33 @@ export default function TournamentsPage() {
       if (venue) params.set('venue', venue);
       if (q) params.set('q', q);
       params.set('sort', sort);
-      return api.get<{ data: Tournament[] }>(`/tournaments?${params.toString()}`);
+      return api.get<{
+        data: Tournament[];
+        counts?: Record<string, number>;
+        venues?: string[];
+      }>(`/tournaments?${params.toString()}`);
     },
   });
 
   const auctionsQuery = useQuery({
-    queryKey: ['auctions', status, sport],
+    queryKey: ['auctions', auctionStatus, sport],
     enabled: mode === 'auctions',
     queryFn: () => {
       const params = new URLSearchParams();
-      if (status === 'live' || status === 'upcoming' || status === 'completed') {
-        params.set('status', status);
-      }
+      params.set('status', auctionStatus);
       if (sport) params.set('sport', sport);
       return api.get<{ data: Auction[] }>(`/auctions?${params.toString()}`);
     },
   });
+
+  const counts = tournamentsQuery.data?.counts ?? {};
+  const statusTabs = [
+    { key: 'all', label: `All (${counts.all ?? 0})` },
+    { key: 'live', label: `Live (${counts.live ?? 0})` },
+    { key: 'upcoming', label: `Upcoming (${counts.upcoming ?? 0})` },
+    { key: 'completed', label: `Completed (${counts.completed ?? 0})` },
+    { key: 'play_days', label: `Play days (${counts.play_days ?? 0})` },
+  ];
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen py-10 px-4">
@@ -109,30 +113,53 @@ export default function TournamentsPage() {
         </div>
 
         <div className="rounded-2xl border border-[#DDE3EE] bg-white p-4 shadow-sm space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {STATUS_TABS.map((t) => (
+          {mode === 'tournaments' ? (
+            <div className="flex flex-wrap gap-2">
+              {statusTabs.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setStatus(t.key)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                    status === t.key ? 'bg-[#0F172A] text-white' : 'bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A]'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
               <button
-                key={t.key}
                 type="button"
-                onClick={() => setStatus(t.key)}
+                onClick={() => setAuctionStatus('upcoming')}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  status === t.key ? 'bg-[#0F172A] text-white' : 'bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A]'
+                  auctionStatus === 'upcoming' ? 'bg-[#0F172A] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
                 }`}
               >
-                {t.label}
+                Upcoming auctions
               </button>
-            ))}
-          </div>
+              <button
+                type="button"
+                onClick={() => setAuctionStatus('completed')}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  auctionStatus === 'completed' ? 'bg-[#0F172A] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                }`}
+              >
+                Completed auctions
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">
-              <label htmlFor="t-search" className="sr-only">Search tournaments</label>
+              <label htmlFor="t-search" className="sr-only">Search tournaments, organisers, and venues</label>
               <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#64748B]" />
               <input
                 id="t-search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Search title or city..."
+                placeholder="Search tournaments, organisers, venues..."
                 className="h-11 w-full rounded-xl border border-[#8190A7] bg-white pl-10 pr-4 text-sm text-[#0F172A]"
               />
             </div>
@@ -156,13 +183,17 @@ export default function TournamentsPage() {
               <>
                 <div>
                   <label htmlFor="t-venue" className="sr-only">Venue filter</label>
-                  <input
+                  <select
                     id="t-venue"
                     value={venue}
                     onChange={(e) => setVenue(e.target.value)}
-                    placeholder="Filter by venue..."
                     className="h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm text-[#0F172A]"
-                  />
+                  >
+                    <option value="">All Venues</option>
+                    {(tournamentsQuery.data?.venues ?? []).map((v) => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label htmlFor="t-sort" className="sr-only">Sort</label>
@@ -256,7 +287,7 @@ export default function TournamentsPage() {
         ) : auctionsQuery.isError ? (
           <ErrorRetry message="Could not load auctions." onRetry={() => auctionsQuery.refetch()} />
         ) : (auctionsQuery.data?.data?.length ?? 0) === 0 ? (
-          <EmptyState title="No auctions found" />
+          <EmptyState title={`No ${auctionStatus} auctions found`} />
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {auctionsQuery.data!.data.map((a) => (
