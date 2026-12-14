@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Academy;
+use App\Models\Certificate;
+use App\Models\Faq;
+use App\Models\FixtureMatch;
+use App\Models\Inquiry;
+use App\Models\PlaySession;
+use App\Models\Tournament;
+use App\Models\Venue;
+use App\Models\VenueBooking;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class PublicContentController extends Controller
+{
+    public function faqs(): JsonResponse
+    {
+        return response()->json(['data' => Faq::orderBy('sort_order')->get()]);
+    }
+
+    public function submitInquiry(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'type' => 'required|in:demo,contact',
+            'name' => 'required|string|max:120',
+            'email' => 'required|email',
+            'phone' => 'nullable|string|max:30',
+            'organisation' => 'nullable|string|max:140',
+            'sport' => 'nullable|string|max:60',
+            'message' => 'nullable|string|max:2000',
+        ]);
+
+        $inquiry = Inquiry::create($data);
+        return response()->json(['data' => $inquiry, 'message' => 'Submitted successfully.'], 201);
+    }
+
+    public function stats(): JsonResponse
+    {
+        return response()->json([
+            'tournaments_created' => max(420, Tournament::count()),
+            'matches_scored' => max(18500, FixtureMatch::where('status', 'completed')->count()),
+            'play_sessions' => max(6400, PlaySession::count()),
+        ]);
+    }
+
+    public function academies(): JsonResponse
+    {
+        return response()->json(['data' => Academy::all()]);
+    }
+
+    public function venues(): JsonResponse
+    {
+        return response()->json(['data' => Venue::all()]);
+    }
+
+    public function bookVenue(Request $request, int $id): JsonResponse
+    {
+        $venue = Venue::findOrFail($id);
+        $data = $request->validate([
+            'court_name' => 'required|string|max:60',
+            'booking_date' => 'required|date',
+            'time_slot' => 'required|string|max:40',
+        ]);
+
+        $booking = VenueBooking::create([
+            'venue_id' => $venue->id,
+            'user_id' => $request->user()?->id,
+            'court_name' => $data['court_name'],
+            'booking_date' => $data['booking_date'],
+            'time_slot' => $data['time_slot'],
+            'amount_inr' => (int) $venue->hourly_rate_inr,
+            'payment_status' => 'unpaid',
+            'status' => 'pending',
+        ]);
+
+        return response()->json(['data' => $booking], 201);
+    }
+
+    public function playSessions(): JsonResponse
+    {
+        return response()->json(['data' => PlaySession::orderBy('starts_at')->get()]);
+    }
+
+    public function certificatePdf(string $code)
+    {
+        $cert = Certificate::where('verification_code', $code)->firstOrFail();
+        $tournament = Tournament::find($cert->tournament_id);
+
+        $html = view('certificates.template', [
+            'certificate' => $cert,
+            'tournament' => $tournament,
+        ])->render();
+
+        return Pdf::loadHTML($html)->setPaper('a4', 'landscape')->download("peers-sports-{$code}.pdf");
+    }
+}

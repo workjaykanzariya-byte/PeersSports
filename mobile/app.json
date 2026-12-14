@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Peers Sports",
+    "slug": "peers-sports",
+    "scheme": "peerssports",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "ios": {
+      "bundleIdentifier": "com.peerssports.app",
+      "associatedDomains": ["applinks:peerssports.com"]
+    },
+    "android": {
+      "package": "com.peerssports.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "peerssports.com" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": ["expo-router", "expo-font"]
+  }
+}

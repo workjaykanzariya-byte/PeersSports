@@ -1,0 +1,23 @@
+# Dependencies & build artifacts
+node_modules/
+vendor/
+.next/
+dist/
+build/
+.expo/
+
+# Environment & secrets (NEVER commit)
+.env
+.env.*
+!.env.example
+
+# Local databases & logs
+*.sqlite
+*.sqlite3
+*.log
+backend/storage/logs/*
+backend/bootstrap/cache/*.php
+
+# OS
+.DS_Store
+Thumbs.db

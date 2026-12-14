@@ -1,0 +1,1902 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 145px;
+}
+
+/* =============================================================
+   PRIMARY FONT DEFINITIONS: Google Sans Flex (Geometric Sans)
+   Matches the official Peers Global "What is Peers Global" style
+============================================================= */
+@font-face {
+  font-family: 'Google Sans Flex';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('/fonts/google-sans-flex-latin-ext.woff2') format('woff2'),
+       url(https://fonts.gstatic.com/s/googlesansflex/v22/t5sEIQcYNIWbFgDgAAzZ34auoVyXkJCOvp3SFWJbN5hF8Ju1x6sKCyp0l9sI40swNJwInycYAJzz0m7kJ4qFQOJBOjLvDSndo0SKMpKSTzwliVdHAy4bxTDHg_ugnAakp8ubq8BIo1pdkkXZj4igdvKCDV-NG2sPGA0.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Google Sans Flex';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url('/fonts/google-sans-flex-latin.woff2') format('woff2'),
+       url(https://fonts.gstatic.com/s/googlesansflex/v22/t5sEIQcYNIWbFgDgAAzZ34auoVyXkJCOvp3SFWJbN5hF8Ju1x6sKCyp0l9sI40swNJwInycYAJzz0m7kJ4qFQOJBOjLvDSndo0SKMpKSTzwliVdHAy4bxTDHg_ugnAakp8ubq8BIo1pdkkXZj4igdvKMDV-NG2sP.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--brand-red);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--ring);
+
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-red: var(--brand-red);
+  --color-brand-sky: var(--brand-sky);
+  --color-gold: var(--gold);
+  --color-ink: var(--ink);
+
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-border: var(--hero-border);
+
+  --color-panel: var(--panel);
+  --color-panel-foreground: var(--panel-foreground);
+  --color-panel-muted: var(--panel-muted);
+  --color-panel-border: var(--panel-border);
+
+  --font-sans: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-script: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --radius-sm: calc(var(--radius) * 0.45);
+  --radius-md: calc(var(--radius) * 0.7);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.3);
+  --radius-2xl: calc(var(--radius) * 1.7);
+  --radius-3xl: calc(var(--radius) * 2.1);
+  --radius-4xl: calc(var(--radius) * 2.5);
+  --radius-btn: var(--btn-radius);
+
+  --text-2xs: 0.625rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+}
+
+html, body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* =============================================================
+   PIXEL-PERFECT APP STORE & GOOGLE PLAY DOWNLOAD BADGES
+============================================================= */
+.app-badge-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  height: 48px !important;
+  padding: 0 18px !important;
+  border-radius: 9999px !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  text-decoration: none !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18) !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  vertical-align: middle !important;
+  cursor: pointer !important;
+}
+
+.app-badge-btn:hover {
+  background-color: #1a1a1a !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+}
+
+.app-badge-btn:active {
+  transform: scale(0.98) !important;
+}
+
+.app-badge-sub {
+  display: block !important;
+  font-size: 9.5px !important;
+  line-height: 1 !important;
+  color: #cbd5e1 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  font-weight: 600 !important;
+  margin-bottom: 2.5px !important;
+}
+
+.app-badge-title {
+  display: block !important;
+  font-size: 14.5px !important;
+  line-height: 1 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.015em !important;
+}
+
+/* ---------------------------------------------------------------
+   Brand constants (Peers Global brand kit v1.0)
+   Exact Logo Gradient: [Color(0xFF1D4ED8), Color(0xFFE11D48)]
+   Blue #1D4ED8 · Crimson/Red #E11D48 · Sky #2563EB · Gold #D4AF37
+----------------------------------------------------------------*/
+:root {
+  --font-sans: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-script: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-montserrat: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-poppins: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-libre-franklin: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --display-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --brand-blue: #1D4ED8;
+  --brand-red: #E11D48;
+  --brand-sky: #2563EB;
+  --gold: #D4AF37;
+  --grey-dark: #0f172a;
+  --grey-light: #f8fafc;
+  --brand-gradient: linear-gradient(135deg, #1D4ED8 0%, #E11D48 100%);
+  --brand-gradient-hover: linear-gradient(135deg, #1E40AF 0%, #BE123C 100%);
+  --brand-gradient-horizontal: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%);
+  --brand-gradient-subtle: linear-gradient(135deg, rgba(29, 78, 216, 0.06) 0%, rgba(225, 29, 72, 0.06) 100%);
+  --brand-gradient-border: linear-gradient(135deg, rgba(29, 78, 216, 0.35) 0%, rgba(225, 29, 72, 0.35) 100%);
+  --brand-gradient-glow: 0 0 24px rgba(29, 78, 216, 0.35), 0 0 16px rgba(225, 29, 72, 0.25);
+}
+
+.brand-gradient-text {
+  background: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+.group:hover .group-hover-gradient-text,
+.group-hover-gradient-text:hover {
+  background: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  color: transparent !important;
+}
+
+.brand-btn-primary {
+  background: linear-gradient(135deg, #1D4ED8 0%, #E11D48 100%) !important;
+  color: #ffffff !important;
+  transition: all 0.2s ease-in-out !important;
+}
+
+.brand-btn-primary:hover {
+  opacity: 0.95 !important;
+  transform: translateY(-1px) !important;
+  box-shadow: 0 10px 25px -5px rgba(29, 78, 216, 0.4), 0 8px 10px -6px rgba(225, 29, 72, 0.3) !important;
+}
+
+/* =============================================================
+   DIRECTION 1 — MICROSOFT ENTERPRISE (CLEAN, SHARP & ROYAL)
+   White canvas, #1D4ED8 Royal Blue, #E11D48 Accent, Libre Franklin
+============================================================= */
+[data-design='d1'] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0f172a;
+  --ink: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --primary: #0078D4;
+  --primary-foreground: #ffffff;
+  --secondary: #f8fafc;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #E11D48;
+  --accent-foreground: #ffffff;
+  --border: #e2e8f0;
+  --ring: #0078D4;
+
+  --hero: #050B17;
+  --hero-foreground: #ffffff;
+  --hero-muted: #94a3b8;
+  --hero-border: rgba(255, 255, 255, 0.12);
+
+  --panel: #f8fafc;
+  --panel-foreground: #0f172a;
+  --panel-muted: #64748b;
+  --panel-border: #e2e8f0;
+
+  --radius: 0.375rem;
+  --btn-radius: 4px;
+  --display-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --display-weight: 600;
+  --display-tracking: -0.015em;
+  --display-leading: 1.15;
+  --eyebrow-transform: uppercase;
+  --eyebrow-tracking: 0.08em;
+  --eyebrow-weight: 600;
+  --section-y: 5.5rem;
+  --container: 1400px;
+  --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  --card-border-width: 1px;
+  --rule-color: var(--brand-blue);
+}
+
+/* =============================================================
+   DIRECTION 2 — EDITORIAL
+   Google Sans Flex display, red rules, sharp borders
+============================================================= */
+[data-design='d2'] {
+  color-scheme: light;
+  --background: #fbfaf7;
+  --foreground: #14151a;
+  --ink: #14151a;
+  --card: #ffffff;
+  --card-foreground: #14151a;
+  --primary: #1e4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #f1efe9;
+  --secondary-foreground: #14151a;
+  --muted: #f1efe9;
+  --muted-foreground: #55565e;
+  --accent: #e53935;
+  --accent-foreground: #ffffff;
+  --border: #e2ded4;
+  --ring: #e53935;
+
+  --hero: #fbfaf7;
+  --hero-foreground: #14151a;
+  --hero-muted: #55565e;
+  --hero-border: #e2ded4;
+
+  --panel: #14151a;
+  --panel-foreground: #fbfaf7;
+  --panel-muted: #a8a9b0;
+  --panel-border: rgba(255, 255, 255, 0.12);
+
+  --radius: 0.0625rem;
+  --btn-radius: 0rem;
+  --display-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.02em;
+  --display-leading: 1.05;
+  --eyebrow-transform: uppercase;
+  --eyebrow-tracking: 0.2em;
+  --eyebrow-weight: 700;
+  --section-y: 6.5rem;
+  --container: 1140px;
+  --card-shadow: none;
+  --card-border-width: 1px;
+  --rule-color: var(--brand-red);
+}
+
+/* =============================================================
+   DIRECTION 3 — PREMIUM DARK
+   Deep navy, gold premium accent, Google Sans Flex typography
+============================================================= */
+[data-design='d3'] {
+  color-scheme: dark;
+  --background: #070d1b;
+  --foreground: #e9edf6;
+  --ink: #ffffff;
+  --card: #0e1728;
+  --card-foreground: #e9edf6;
+  --primary: #3b82f6;
+  --primary-foreground: #04091a;
+  --secondary: #121d33;
+  --secondary-foreground: #e9edf6;
+  --muted: #121d33;
+  --muted-foreground: #9aa8c2;
+  --accent: #d4af37;
+  --accent-foreground: #1a1405;
+  --border: rgba(255, 255, 255, 0.11);
+  --ring: #d4af37;
+
+  --hero: #070d1b;
+  --hero-foreground: #ffffff;
+  --hero-muted: #9aa8c2;
+  --hero-border: rgba(255, 255, 255, 0.11);
+
+  --panel: #0e1728;
+  --panel-foreground: #ffffff;
+  --panel-muted: #9aa8c2;
+  --panel-border: rgba(212, 175, 55, 0.28);
+
+  --radius: 0.75rem;
+  --btn-radius: 0.5rem;
+  --display-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --display-weight: 600;
+  --display-tracking: -0.02em;
+  --display-leading: 1.08;
+  --eyebrow-transform: uppercase;
+  --eyebrow-tracking: 0.2em;
+  --eyebrow-weight: 600;
+  --section-y: 6rem;
+  --container: 1240px;
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  --card-border-width: 1px;
+  --rule-color: var(--gold);
+}
+
+/* =============================================================
+   DIRECTION 4 — BOLD
+   High contrast, blue slabs, red CTAs, pill buttons, Google Sans Flex type
+============================================================= */
+[data-design='d4'] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0a0a0b;
+  --ink: #0a0a0b;
+  --card: #ffffff;
+  --card-foreground: #0a0a0b;
+  --primary: #1e4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f7fa;
+  --secondary-foreground: #0a0a0b;
+  --muted: #f5f7fa;
+  --muted-foreground: #4b5563;
+  --accent: #e53935;
+  --accent-foreground: #ffffff;
+  --border: #e6e6e8;
+  --ring: #e53935;
+
+  --hero: #1e4ed8;
+  --hero-foreground: #ffffff;
+  --hero-muted: #c9d6fb;
+  --hero-border: rgba(255, 255, 255, 0.2);
+
+  --panel: #0a0a0b;
+  --panel-foreground: #ffffff;
+  --panel-muted: #a3a3a8;
+  --panel-border: rgba(255, 255, 255, 0.14);
+
+  --radius: 1.25rem;
+  --btn-radius: 999px;
+  --display-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --display-weight: 700;
+  --display-tracking: -0.02em;
+  --display-leading: 1.05;
+  --eyebrow-transform: uppercase;
+  --eyebrow-tracking: 0.1em;
+  --eyebrow-weight: 700;
+  --section-y: 5.5rem;
+  --container: 1280px;
+  --card-shadow: none;
+  --card-border-width: 2px;
+  --rule-color: var(--brand-red);
+}
+
+/* =============================================================
+   DIRECTION 5 — SOFT
+   Tinted light-blue canvas, airy, rounded, Google Sans Flex typography
+============================================================= */
+[data-design='d5'] {
+  color-scheme: light;
+  --background: #f5f7fa;
+  --foreground: #16233d;
+  --ink: #16233d;
+  --card: #ffffff;
+  --card-foreground: #16233d;
+  --primary: #1e4ed8;
+  --primary-foreground: #ffffff;
+  --secondary: #e8effd;
+  --secondary-foreground: #16233d;
+  --muted: #e8effd;
+  --muted-foreground: #4b5563;
+  --accent: #3b82f6;
+  --accent-foreground: #ffffff;
+  --border: #dfe7f3;
+  --ring: #3b82f6;
+
+  --hero: #e8effd;
+  --hero-foreground: #16233d;
+  --hero-muted: #4b5563;
+  --hero-border: #d3e0fa;
+
+  --panel: #16233d;
+  --panel-foreground: #ffffff;
+  --panel-muted: #b5c0d6;
+  --panel-border: rgba(255, 255, 255, 0.14);
+
+  --radius: 1.5rem;
+  --btn-radius: 999px;
+  --display-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --display-weight: 600;
+  --display-tracking: -0.02em;
+  --display-leading: 1.1;
+  --eyebrow-transform: none;
+  --eyebrow-tracking: 0.01em;
+  --eyebrow-weight: 600;
+  --section-y: 5rem;
+  --container: 1180px;
+  --card-shadow: 0 18px 40px -28px rgba(22, 35, 61, 0.35);
+  --card-border-width: 1px;
+  --rule-color: var(--brand-sky);
+}
+
+@layer base {
+  *, ::before, ::after {
+    border-color: var(--border);
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  }
+  html, body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+}
+
+/* =============================================================
+   UNIVERSAL FONT ENFORCEMENT — STRICT GOOGLE SANS FLEX
+   Strictly applies Google Sans Flex typography across ALL elements,
+   all pages, forms, inputs, buttons, headings, text, and components
+============================================================= */
+*,
+*::before,
+*::after,
+html,
+body,
+h1, h2, h3, h4, h5, h6,
+p, span, a, button, input, textarea, select, label, option,
+th, td, li, ol, ul, blockquote, figcaption,
+.font-serif,
+.font-display,
+.font-sans,
+.font-script,
+.font-mono,
+[class*="font-serif"],
+[class*="font-script"],
+[class*="font-sans"],
+[class*="font-mono"],
+[class*="font-display"],
+[style*="font-family"] {
+  font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+h1, h2, h3 {
+  font-weight: 500 !important;
+}
+
+@layer components {
+  .shell {
+    width: 100%;
+    max-width: var(--container);
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  @media (min-width: 768px) {
+    .shell {
+      padding-inline: 2rem;
+    }
+  }
+
+  .section {
+    padding-block: var(--section-y);
+  }
+  .section-sm {
+    padding-block: calc(var(--section-y) * 0.6);
+  }
+  .section-lg {
+    padding-block: calc(var(--section-y) * 1.3);
+  }
+
+  .display {
+    font-family: 'Google Sans Flex', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+    font-weight: var(--display-weight);
+    letter-spacing: var(--display-tracking);
+    line-height: var(--display-leading);
+  }
+
+  .eyebrow {
+    text-transform: var(--eyebrow-transform);
+    letter-spacing: var(--eyebrow-tracking);
+    font-weight: var(--eyebrow-weight);
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .surface {
+    background-color: var(--card);
+    color: var(--card-foreground);
+    border: var(--card-border-width) solid var(--border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--card-shadow);
+  }
+
+  .rule {
+    background-color: var(--rule-color);
+  }
+
+  .grid-canvas {
+    background-image: linear-gradient(to right, var(--border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .dot-canvas {
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+
+  .mask-gradient-x {
+    mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+  }
+
+  /* =============================================================
+     PEERS GLOBAL BRAND GRADIENT & MICROSOFT ENTERPRISE UTILITIES
+  ============================================================= */
+  .bg-brand-gradient {
+    background-image: linear-gradient(135deg, #1D4ED8 0%, #E11D48 100%) !important;
+  }
+
+  .bg-brand-gradient-h {
+    background-image: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+  }
+
+  .text-brand-gradient,
+  .brand-gradient-text {
+    background: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+    -webkit-background-clip: text !important;
+    -webkit-text-fill-color: transparent !important;
+    background-clip: text !important;
+    color: transparent !important;
+    display: inline-block;
+  }
+
+  /* Universal section eyebrow accent line */
+  .brand-line,
+  span[class*="bg-[#0062D2]"][class*="w-6"],
+  span[class*="bg-[#1D4ED8]"][class*="w-6"],
+  span[class*="bg-sky-400"][class*="w-6"],
+  span[class*="bg-[#0062D2]"][class*="w-8"],
+  span[class*="bg-[#1D4ED8]"][class*="w-8"] {
+    background-image: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+    border-radius: 9999px !important;
+    height: 2px !important;
+  }
+
+  .border-brand-gradient {
+    border-image: linear-gradient(135deg, #1D4ED8 0%, #E11D48 100%) 1 !important;
+  }
+
+  /* Microsoft-style enterprise card with subtle elevation and smooth hover lift */
+  .ms-card {
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .ms-card:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 12px 24px -10px rgba(15, 23, 42, 0.08), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
+    transform: translateY(-2px);
+  }
+
+  button.bg-primary,
+  a.bg-primary,
+  button[class*="bg-primary"],
+  a[class*="bg-primary"],
+  button[class~="bg-[#0078D4]"],
+  a[class~="bg-[#0078D4]"],
+  button[class~="bg-[#0062D2]"],
+  a[class~="bg-[#0062D2]"],
+  button[class~="bg-[#1D4ED8]"],
+  a[class~="bg-[#1D4ED8]"],
+  button[class~="bg-blue-600"],
+  a[class~="bg-blue-600"],
+  button[class~="bg-blue-700"],
+  a[class~="bg-blue-700"],
+  button[class*="bg-gradient-to-r"][class*="from-blue-600"],
+  a[class*="bg-gradient-to-r"][class*="from-blue-600"],
+  button[class*="bg-gradient-to-r"][class*="from-[#1D4ED8]"],
+  a[class*="bg-gradient-to-r"][class*="from-[#1D4ED8]"],
+  button[class*="bg-gradient-to-r"][class*="from-[#1E4ED8]"],
+  a[class*="bg-gradient-to-r"][class*="from-[#1E4ED8]"] {
+    background-image: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+  }
+
+  /* Brand gradient primary CTA button with shimmer & hover lift */
+  .btn-brand-gradient {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.625rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #ffffff !important;
+    background-image: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%);
+    border-radius: 9999px;
+    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3);
+    overflow: hidden;
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+    user-select: none;
+  }
+
+  .btn-brand-gradient:hover {
+    background-image: linear-gradient(90deg, #1E40AF 0%, #BE123C 100%);
+    box-shadow: 0 8px 25px rgba(225, 29, 72, 0.35), 0 4px 12px rgba(29, 78, 216, 0.3);
+    transform: translateY(-2px);
+  }
+
+  .btn-brand-gradient:active {
+    transform: scale(0.98);
+  }
+
+  .btn-brand-outline {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.625rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 9999px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn-brand-outline:hover {
+    border-color: #1D4ED8;
+    color: #1D4ED8;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.15);
+    transform: translateY(-2px);
+  }
+
+  /* Microsoft-style Category / Pill Tag */
+  .brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.875rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    border-radius: 9999px;
+    background: linear-gradient(135deg, rgba(29, 78, 216, 0.08) 0%, rgba(225, 29, 72, 0.08) 100%);
+    border: 1px solid rgba(29, 78, 216, 0.2);
+    color: #1D4ED8;
+  }
+
+  /* Universal Brand Color Mapping for All Sub-Pages */
+  .text-\[\#0062D2\],
+  .text-\[\#0062d2\],
+  .text-\[\#0078D4\],
+  .text-\[\#0078d4\] {
+    color: #1D4ED8 !important;
+  }
+
+  .bg-\[\#0062D2\],
+  .bg-\[\#0062d2\],
+  .bg-\[\#0078D4\],
+  .bg-\[\#0078d4\] {
+    background-color: #1D4ED8 !important;
+  }
+
+  .border-\[\#0062D2\],
+  .border-\[\#0062d2\],
+  .border-\[\#0078D4\],
+  .border-\[\#0078d4\] {
+    border-color: #1D4ED8 !important;
+  }
+
+  .hover\:bg-\[\#0052B4\]:hover,
+  .hover\:bg-\[\#0052b4\]:hover,
+  .hover\:bg-\[\#006cbd\]:hover {
+    background-color: #1E40AF !important;
+  }
+
+  .hover\:text-\[\#0052B4\]:hover,
+  .hover\:text-\[\#0052b4\]:hover,
+  .hover\:text-\[\#0062D2\]:hover,
+  .hover\:text-\[\#0062d2\]:hover,
+  .hover\:text-\[\#0078D4\]:hover,
+  .hover\:text-\[\#0078d4\]:hover {
+    color: #1D4ED8 !important;
+  }
+
+  .hover\:border-\[\#0078D4\]:hover,
+  .hover\:border-\[\#0078d4\]:hover,
+  .hover\:border-\[\#0062D2\]:hover,
+  .hover\:border-\[\#0062d2\]:hover {
+    border-color: #1D4ED8 !important;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0%); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes marquee-reverse {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(0%); }
+}
+
+@keyframes marquee-ltr {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0%, 0, 0); }
+}
+
+.animate-marquee {
+  animation: marquee 35s linear infinite;
+}
+
+.animate-marquee-ltr {
+  animation: marquee-ltr 38s linear infinite;
+  will-change: transform;
+}
+
+.animate-brands-marquee {
+  animation: marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.animate-brands-marquee-slow {
+  animation: marquee 46s linear infinite;
+  will-change: transform;
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 24s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* Mobile Responsive Optimization Safeguards */
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+/* Prevent any element from breaking the viewport */
+* {
+  min-width: 0;
+}
+
+/* Sticky breadcrumb bar (legal, careers, partner, contact, etc.) */
+.crumb-bar {
+  gap: 0.75rem;
+}
+.crumb-bar > :first-child {
+  min-width: 0;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.crumb-bar > :first-child > * {
+  flex-shrink: 0;
+}
+.crumb-bar > :first-child > :last-child {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 639.98px) {
+  .crumb-bar > :last-child:not(:first-child) {
+    display: none;
+  }
+}
+
+/* Make images always fit their containers */
+img, video, iframe, svg {
+  max-width: 100%;
+}
+
+/* Prevent tables from overflowing — wrap in scrollable container */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Safe touch targets for mobile */
+button, a, [role="button"] {
+  touch-action: manipulation;
+}
+
+/* Prevent pre/code blocks from overflowing */
+pre, code {
+  max-width: 100%;
+  overflow-x: auto;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --section-y: 3rem;
+  }
+  .shell {
+    padding-inline: 1rem;
+  }
+  .section {
+    padding-block: 3rem;
+  }
+  /* Hide decorative overflow glows on mobile */
+  .glow-circle {
+    display: none;
+  }
+  /* Stack any flex rows on mobile unless explicitly told not to */
+  .mobile-stack {
+    flex-direction: column !important;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --section-y: 2.5rem;
+  }
+  .shell {
+    padding-inline: 0.875rem;
+  }
+}
+
+/* Utility: safe horizontal scroll container */
+.scroll-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+/* =============================================================
+   GALAXY BUTTON — Brand Blue & Red Cosmic Rotating Gradient
+============================================================= */
+.galaxy-btn {
+  /* Scoped Variables */
+  --btn-bg: #090d1a;
+  --btn-text: #ffffff;
+  --btn-primary: #1D4ED8; /* Royal Blue */
+  --btn-secondary: #3b82f6; /* Bright Blue */
+  --btn-accent: #E11D48; /* Crimson Red */
+  --btn-font-size: 13px; /* Base size */
+
+  /* Layout & Sizing */
+  font-family: inherit;
+  font-size: var(--btn-font-size);
+  padding: 0.75em 1.75em;
+  border-radius: 9999px;
+  border: none;
+  background: var(--btn-bg);
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94), box-shadow 0.3s ease;
+
+  /* Shadow in brand blue and red */
+  box-shadow: 0 0.5em 1.5em -0.5em rgba(29, 78, 216, 0.45), 0 0.25em 1em -0.25em rgba(225, 29, 72, 0.35);
+}
+
+/* Accessible Focus State */
+.galaxy-btn:focus-visible {
+  outline: 2px solid var(--btn-secondary);
+  outline-offset: 4px;
+}
+
+/* Active Click State */
+.galaxy-btn:active {
+  transform: scale(0.96);
+}
+
+/* --- Interior Content --- */
+.galaxy-btn__content {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  position: relative;
+  z-index: 2;
+  color: var(--btn-text);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+/* Text Styling */
+.galaxy-btn__text {
+  display: inline-block;
+  line-height: 1.2;
+}
+
+/* SVG Icon Styling */
+.galaxy-btn__icon {
+  width: 1.2em;
+  height: 1.2em;
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+}
+
+.galaxy-btn__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.galaxy-btn__icon svg.lucide {
+  stroke: #ffffff !important;
+  fill: none !important;
+  stroke-width: 2.2 !important;
+}
+
+/* Light / transparent variants use brand blue #1D4ED8 normally and #E11D48 on hover */
+.galaxy-btn--transparent-light .galaxy-btn__icon,
+.galaxy-btn--white-gradient .galaxy-btn__icon {
+  color: #1D4ED8 !important;
+  fill: #1D4ED8 !important;
+}
+
+.galaxy-btn--transparent-light .galaxy-btn__icon svg,
+.galaxy-btn--white-gradient .galaxy-btn__icon svg {
+  color: #1D4ED8 !important;
+}
+
+.galaxy-btn--transparent-light .galaxy-btn__icon svg.lucide,
+.galaxy-btn--transparent-light .galaxy-btn__icon svg[stroke],
+.galaxy-btn--white-gradient .galaxy-btn__icon svg.lucide,
+.galaxy-btn--white-gradient .galaxy-btn__icon svg[stroke] {
+  stroke: #1D4ED8 !important;
+}
+
+.galaxy-btn--transparent-light:hover .galaxy-btn__icon,
+.galaxy-btn--white-gradient:hover .galaxy-btn__icon {
+  color: #E11D48 !important;
+  fill: #E11D48 !important;
+}
+
+.galaxy-btn--transparent-light:hover .galaxy-btn__icon svg,
+.galaxy-btn--white-gradient:hover .galaxy-btn__icon svg {
+  color: #E11D48 !important;
+}
+
+.galaxy-btn--transparent-light:hover .galaxy-btn__icon svg.lucide,
+.galaxy-btn--transparent-light:hover .galaxy-btn__icon svg[stroke],
+.galaxy-btn--white-gradient:hover .galaxy-btn__icon svg.lucide,
+.galaxy-btn--white-gradient:hover .galaxy-btn__icon svg[stroke] {
+  stroke: #E11D48 !important;
+}
+
+/* Hover: Move Icon */
+.galaxy-btn:hover .galaxy-btn__icon {
+  transform: translateX(0.25em) rotate(-10deg);
+}
+
+/* --- The Rotating Gradient Border (The Nebula) --- */
+.galaxy-btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px; /* Border width */
+  z-index: 0;
+  background: conic-gradient(
+    from 0deg,
+    var(--btn-bg) 0deg,
+    var(--btn-primary) 60deg,
+    var(--btn-secondary) 120deg,
+    var(--btn-bg) 180deg,
+    var(--btn-accent) 240deg,
+    var(--btn-primary) 300deg,
+    var(--btn-bg) 360deg
+  );
+  border-radius: inherit;
+  animation: rotate-nebula 4s linear infinite;
+  filter: blur(8px); /* Soften for glow effect */
+  opacity: 0.75;
+  transition: opacity 0.3s ease;
+}
+
+.galaxy-btn:hover::before {
+  opacity: 1;
+  animation-duration: 2s; /* Speed up on hover */
+}
+
+/* Mask to create the inner dark area (Simulates border) */
+.galaxy-btn::after {
+  content: "";
+  position: absolute;
+  inset: 2px; /* Inner spacing */
+  background: var(--btn-bg);
+  border-radius: inherit;
+  z-index: 1;
+}
+
+/* --- Internal Star Animation --- */
+.galaxy-btn__stars {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: 1;
+  pointer-events: none;
+  background-image: radial-gradient(
+      circle at 20% 30%,
+      white 1px,
+      transparent 1.5px
+    ),
+    radial-gradient(circle at 80% 70%, white 1px, transparent 1.5px),
+    radial-gradient(circle at 40% 80%, white 0.5px, transparent 1px);
+  background-size: 120% 120%;
+  opacity: 0.35;
+  transition:
+    opacity 0.3s ease,
+    background-position 0.3s ease;
+}
+
+.galaxy-btn:hover .galaxy-btn__stars {
+  opacity: 0.85;
+  animation: star-drift 5s linear infinite alternate;
+}
+
+/* Glow Backdrop */
+.galaxy-btn__glow {
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(29, 78, 216, 0.4), rgba(225, 29, 72, 0.3), transparent 70%);
+  opacity: 0.5;
+  filter: blur(4px);
+  transition: opacity 0.3s ease;
+}
+
+.galaxy-btn:hover .galaxy-btn__glow {
+  opacity: 1;
+}
+
+/* -------------------------------------------------------------
+   VARIANT: TRANSPARENT GLASS (MAPPED TO WHITE-GRADIENT STYLE)
+------------------------------------------------------------- */
+
+/* -------------------------------------------------------------
+   VARIANT: TRANSPARENT GLASS (LIGHT / WHITE SECTIONS)
+------------------------------------------------------------- */
+.galaxy-btn--transparent-light {
+  --btn-bg: rgba(255, 255, 255, 0.88);
+  --btn-text: #0f172a;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px -2px rgba(29, 78, 216, 0.18), 0 2px 8px -1px rgba(225, 29, 72, 0.12);
+}
+
+.galaxy-btn--transparent-light::after {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.galaxy-btn--transparent-light:hover::after {
+  background: rgba(255, 255, 255, 0.98);
+}
+
+.galaxy-btn--transparent-light .galaxy-btn__content {
+  color: #0f172a;
+}
+
+.galaxy-btn--transparent-light .galaxy-btn__icon {
+  fill: #1D4ED8;
+}
+
+.galaxy-btn--transparent-light:hover .galaxy-btn__content {
+  color: #1D4ED8;
+}
+
+.galaxy-btn--transparent-light .galaxy-btn__stars {
+  opacity: 0.15;
+}
+
+/* -------------------------------------------------------------
+   VARIANT: FULL VIBRANT LOGO GRADIENT (SOLID BLUE TO RED)
+------------------------------------------------------------- */
+.galaxy-btn--gradient {
+  --btn-bg: linear-gradient(135deg, #1D4ED8 0%, #2563EB 40%, #E11D48 100%);
+  --btn-text: #ffffff;
+  box-shadow: 0 0.5em 1.8em -0.4em rgba(29, 78, 216, 0.5), 0 0.3em 1.2em -0.3em rgba(225, 29, 72, 0.45);
+}
+
+.galaxy-btn--gradient::after {
+  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 40%, #E11D48 100%);
+}
+
+.galaxy-btn--gradient:hover::after {
+  background: linear-gradient(135deg, #1E40AF 0%, #1D4ED8 40%, #BE123C 100%);
+}
+
+/* -------------------------------------------------------------
+   VARIANT: WHITE TO BRAND LOGO GRADIENT (PREMIUM HERO CTA)
+   First Watch: Crisp solid white pill with dark text & high contrast
+   On Hover: Silky fluid crossfade to Peers Global logo gradient
+   (#1D4ED8 Royal Blue -> #E11D48 Crimson Red) with white text & glowing aura
+------------------------------------------------------------- */
+.galaxy-btn--white-gradient,
+.galaxy-btn--transparent {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.14) !important;
+  box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.06) !important;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease !important;
+}
+
+/* Remove default dark cosmic underlays */
+.galaxy-btn--white-gradient::after,
+.galaxy-btn--transparent::after {
+  display: none !important;
+}
+
+/* Fluid Brand Logo Gradient Reveal Layer */
+.galaxy-btn--white-gradient::before,
+.galaxy-btn--transparent::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  border-radius: inherit !important;
+  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 45%, #E11D48 100%) !important;
+  opacity: 0 !important;
+  z-index: 1 !important;
+  filter: none !important;
+  animation: none !important;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Typography & Content Layer */
+.galaxy-btn--white-gradient .galaxy-btn__content,
+.galaxy-btn--transparent .galaxy-btn__content {
+  position: relative !important;
+  z-index: 2 !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.galaxy-btn--white-gradient .galaxy-btn__text,
+.galaxy-btn--transparent .galaxy-btn__text {
+  color: #0f172a !important;
+  transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.galaxy-btn--white-gradient .galaxy-btn__icon,
+.galaxy-btn--transparent .galaxy-btn__icon {
+  color: #0f172a !important;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease !important;
+}
+
+.galaxy-btn--white-gradient .galaxy-btn__icon svg,
+.galaxy-btn--transparent .galaxy-btn__icon svg {
+  fill: #0f172a !important;
+  color: #0f172a !important;
+  transition: fill 0.3s ease, color 0.3s ease !important;
+}
+
+.galaxy-btn--white-gradient .galaxy-btn__stars,
+.galaxy-btn--transparent .galaxy-btn__stars {
+  z-index: 2 !important;
+  opacity: 0 !important;
+}
+
+.galaxy-btn--white-gradient .galaxy-btn__glow,
+.galaxy-btn--transparent .galaxy-btn__glow {
+  background: radial-gradient(circle at 50% 50%, rgba(29, 78, 216, 0.55), rgba(225, 29, 72, 0.45), transparent 70%) !important;
+  opacity: 0 !important;
+  filter: blur(8px) !important;
+  z-index: 0 !important;
+  transition: opacity 0.35s ease !important;
+}
+
+/* --- HOVER STATE --- */
+.galaxy-btn--white-gradient:hover,
+.galaxy-btn--transparent:hover {
+  transform: translateY(-2px) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 12px 32px -4px rgba(29, 78, 216, 0.55), 0 8px 24px -4px rgba(225, 29, 72, 0.45), 0 0 20px rgba(225, 29, 72, 0.25) !important;
+}
+
+.galaxy-btn--white-gradient:hover::before,
+.galaxy-btn--transparent:hover::before {
+  opacity: 1 !important;
+}
+
+.galaxy-btn--white-gradient:hover .galaxy-btn__content,
+.galaxy-btn--transparent:hover .galaxy-btn__content {
+  color: #ffffff !important;
+}
+
+.galaxy-btn--white-gradient:hover .galaxy-btn__text,
+.galaxy-btn--transparent:hover .galaxy-btn__text {
+  color: #ffffff !important;
+}
+
+.galaxy-btn--white-gradient:hover .galaxy-btn__icon,
+.galaxy-btn--transparent:hover .galaxy-btn__icon {
+  color: #ffffff !important;
+  transform: translateX(0.3em) rotate(-10deg) !important;
+}
+
+.galaxy-btn--white-gradient:hover .galaxy-btn__icon svg,
+.galaxy-btn--transparent:hover .galaxy-btn__icon svg {
+  fill: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.galaxy-btn--white-gradient:hover .galaxy-btn__stars,
+.galaxy-btn--transparent:hover .galaxy-btn__stars {
+  opacity: 0.55 !important;
+}
+
+.galaxy-btn--white-gradient:hover .galaxy-btn__glow,
+.galaxy-btn--transparent:hover .galaxy-btn__glow {
+  opacity: 1 !important;
+}
+
+/* Active click state matching Jitter animation */
+.galaxy-btn--white-gradient:active,
+.galaxy-btn--transparent:active {
+  transform: translateY(0px) scale(0.97) !important;
+  box-shadow: 0 4px 16px -2px rgba(29, 78, 216, 0.4), 0 3px 12px -2px rgba(225, 29, 72, 0.35) !important;
+}
+
+/* -------------------------------------------------------------
+   VARIANT: BRAND LOGO GRADIENT TO WHITE (HERO SECONDARY/APPLY CTA)
+   First Watch: Peers Global logo gradient (#1D4ED8 -> #E11D48) with white text
+   On Hover: Silky fluid crossfade to crisp solid white (#ffffff)
+   with dark text (#0f172a), matching the inverse of Find Your Circle
+------------------------------------------------------------- */
+.galaxy-btn--gradient-white {
+  background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 45%, #E11D48 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: 0 4px 20px -2px rgba(29, 78, 216, 0.45), 0 2px 10px -2px rgba(225, 29, 72, 0.35) !important;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Remove default dark cosmic underlays */
+.galaxy-btn--gradient-white::after {
+  display: none !important;
+}
+
+/* Fluid White Reveal Layer on Hover (with 2px gradient border reveal) */
+.galaxy-btn--gradient-white::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 2px !important;
+  border-radius: inherit !important;
+  background: #ffffff !important;
+  opacity: 0 !important;
+  z-index: 1 !important;
+  filter: none !important;
+  animation: none !important;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+/* Typography & Content Layer */
+.galaxy-btn--gradient-white .galaxy-btn__content {
+  position: relative !important;
+  z-index: 2 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+  transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.galaxy-btn--gradient-white .galaxy-btn__text {
+  color: #ffffff !important;
+  transition: color 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+
+.galaxy-btn--gradient-white .galaxy-btn__icon {
+  color: #ffffff !important;
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s ease !important;
+}
+
+.galaxy-btn--gradient-white .galaxy-btn__icon svg {
+  fill: #ffffff !important;
+  color: #ffffff !important;
+  transition: fill 0.3s ease, color 0.3s ease !important;
+}
+
+.galaxy-btn--gradient-white .galaxy-btn__icon svg.lucide {
+  fill: none !important;
+  stroke: #ffffff !important;
+  color: #ffffff !important;
+}
+
+.galaxy-btn--gradient-white .galaxy-btn__stars {
+  z-index: 2 !important;
+  opacity: 0.4 !important;
+  transition: opacity 0.3s ease !important;
+}
+
+.galaxy-btn--gradient-white .galaxy-btn__glow {
+  background: radial-gradient(circle at 50% 50%, rgba(29, 78, 216, 0.55), rgba(225, 29, 72, 0.45), transparent 70%) !important;
+  opacity: 0.7 !important;
+  filter: blur(8px) !important;
+  z-index: 0 !important;
+  transition: opacity 0.35s ease !important;
+}
+
+/* --- HOVER STATE: Gradient to White --- */
+.galaxy-btn--gradient-white:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 12px 32px -4px rgba(29, 78, 216, 0.4), 0 8px 24px -4px rgba(225, 29, 72, 0.35), 0 0 20px rgba(255, 255, 255, 0.25) !important;
+}
+
+.galaxy-btn--gradient-white:hover::before {
+  opacity: 1 !important;
+}
+
+.galaxy-btn--gradient-white:hover .galaxy-btn__content {
+  color: #0f172a !important;
+}
+
+.galaxy-btn--gradient-white:hover .galaxy-btn__text {
+  color: #0f172a !important;
+}
+
+.galaxy-btn--gradient-white:hover .galaxy-btn__icon {
+  color: #0f172a !important;
+  transform: translateX(0.3em) rotate(-10deg) !important;
+}
+
+.galaxy-btn--gradient-white:hover .galaxy-btn__icon svg {
+  fill: #0f172a !important;
+  color: #0f172a !important;
+}
+
+.galaxy-btn.galaxy-btn--gradient-white:hover .galaxy-btn__icon svg.lucide {
+  fill: none !important;
+  stroke: #0f172a !important;
+  color: #0f172a !important;
+}
+
+.galaxy-btn--gradient-white:hover .galaxy-btn__stars {
+  opacity: 0 !important;
+}
+
+.galaxy-btn--gradient-white:hover .galaxy-btn__glow {
+  opacity: 0.4 !important;
+}
+
+/* Active click state matching Jitter animation */
+.galaxy-btn--gradient-white:active {
+  transform: translateY(0px) scale(0.97) !important;
+  box-shadow: 0 4px 16px -2px rgba(29, 78, 216, 0.4), 0 3px 12px -2px rgba(225, 29, 72, 0.35) !important;
+}
+
+/* Size Modifiers */
+.galaxy-btn--sm {
+  --btn-font-size: 11px;
+  padding: 0.55em 1.25em;
+}
+
+.galaxy-btn--lg {
+  --btn-font-size: 14px;
+  padding: 0.9em 2.25em;
+}
+
+@keyframes traceBorderLoop {
+  0% {
+    stroke-dashoffset: 0px;
+  }
+  100% {
+    stroke-dashoffset: calc(-1 * var(--card-p, 1200px));
+  }
+}
+
+@keyframes traceBorderOnce {
+  0% {
+    stroke-dashoffset: 0px;
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  97% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: calc(-1 * var(--card-p, 1200px));
+    opacity: 0;
+  }
+}
+
+.animated-glow-card {
+  position: relative;
+  border-radius: 1.5rem;
+  padding: 0;
+  background: transparent;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: visible;
+  z-index: 1;
+  cursor: pointer;
+  outline: none;
+}
+
+.animated-border-svg {
+  position: absolute;
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 20;
+  overflow: visible;
+}
+
+.animated-border-path,
+.animated-border-path-2,
+.animated-border-path-3 {
+  fill: none;
+  stroke: url('#brandCardGrad');
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: var(--card-dash, 300px) var(--card-gap, 900px);
+  stroke-dashoffset: 0px;
+  opacity: 0;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  filter: drop-shadow(0 0 6px rgba(29, 78, 216, 0.65)) drop-shadow(0 0 12px rgba(225, 29, 72, 0.55));
+}
+
+.animated-glow-card:hover,
+.animated-glow-card:focus-within,
+.animated-glow-card:focus {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 36px -6px rgba(29, 78, 216, 0.22), 0 8px 18px -4px rgba(225, 29, 72, 0.18);
+}
+
+.animated-glow-card:hover .animated-border-path,
+.animated-glow-card:focus-within .animated-border-path,
+.animated-glow-card:focus .animated-border-path,
+.animated-glow-card:hover .animated-border-path-2,
+.animated-glow-card:focus-within .animated-border-path-2,
+.animated-glow-card:focus .animated-border-path-2,
+.animated-glow-card:hover .animated-border-path-3,
+.animated-glow-card:focus-within .animated-border-path-3,
+.animated-glow-card:focus .animated-border-path-3 {
+  opacity: 1;
+  animation: traceBorderLoop 3s linear infinite;
+}
+
+.animated-glow-card > div,
+.animated-glow-card .animated-glow-card-inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 1.5rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.animated-glow-card:hover > div,
+.animated-glow-card:focus-within > div,
+.animated-glow-card:hover .animated-glow-card-inner,
+.animated-glow-card:focus-within .animated-glow-card-inner {
+  border-color: rgba(29, 78, 216, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(29, 78, 216, 0.12);
+}
+
+/* Brand Gradient Icons & Text Utilities */
+.brand-gradient-text {
+  background: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+  color: transparent !important;
+  display: inline-block;
+}
+
+.brand-gradient-icon {
+  stroke: url(#brandIconGrad) !important;
+}
+
+.brand-gradient-icon-stat {
+  stroke: url(#brandStatGrad) !important;
+}
+
+.brand-gradient-icon-card {
+  stroke: url(#cultureCardGrad) !important;
+}
+
+.brand-gradient-hover-text {
+  transition: all 0.3s ease;
+  display: inline-block;
+}
+
+.group:hover .brand-gradient-hover-text,
+.brand-gradient-hover-text:hover,
+.group-hover\/item:hover .brand-gradient-hover-text {
+  background: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  background-clip: text !important;
+  color: transparent !important;
+}
+
+/* Gradient Border on Hover (Static Logo Colors #1D4ED8 -> #6366F1 -> #E11D48 - Non-Spinning) */
+.brand-gradient-border-card {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.35s ease;
+}
+
+.brand-gradient-border-card::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, #1D4ED8 0%, #6366F1 50%, #E11D48 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+}
+
+.brand-gradient-border-card:hover::before,
+.brand-gradient-border-card:focus-within::before {
+  opacity: 1;
+}
+
+.brand-gradient-border-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -6px rgba(29, 78, 216, 0.16), 0 8px 18px -4px rgba(225, 29, 72, 0.12);
+  border-color: transparent !important;
+}
+
+/* Subtle static logo gradient border (visible slightly at rest, intensifies on hover like One Life card) */
+.brand-gradient-border-card-subtle {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid transparent;
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.brand-gradient-border-card-subtle::before {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, #1D4ED8 0%, #6366F1 50%, #E11D48 100%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.45;
+  pointer-events: none;
+  transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+}
+
+.brand-gradient-border-card-subtle:hover::before,
+.brand-gradient-border-card-subtle:focus-within::before {
+  opacity: 1;
+}
+
+.brand-gradient-border-card-subtle:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -6px rgba(29, 78, 216, 0.18), 0 8px 18px -4px rgba(225, 29, 72, 0.14);
+}
+
+/* Spinning Gradient Border Card (Sweeping continuous conic gradient on hover) */
+@keyframes spin-conic-border {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinning-gradient-border-card {
+  position: relative;
+  background: #ffffff;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  padding: 1.5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spinning-gradient-border-card::before {
+  content: '';
+  position: absolute;
+  inset: -150%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    #1D4ED8 60deg,
+    #6366F1 120deg,
+    #E11D48 180deg,
+    transparent 240deg
+  );
+  animation: spin-conic-border 4s linear infinite;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.spinning-gradient-border-card:hover::before {
+  opacity: 1;
+}
+
+.spinning-gradient-border-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 16px 36px -6px rgba(29, 78, 216, 0.18), 0 8px 18px -4px rgba(225, 29, 72, 0.14);
+}
+
+.spinning-gradient-border-card-inner {
+  position: relative;
+  z-index: 1;
+  background: #ffffff;
+  border-radius: calc(1.5rem - 1.5px);
+  height: 100%;
+  width: 100%;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  transition: border-color 0.3s ease;
+}
+
+.spinning-gradient-border-card:hover .spinning-gradient-border-card-inner {
+  border-color: transparent;
+}
+
+/* Custom Scrollbar Utility */
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* =============================================================
+   UNIVERSAL GRADIENT ICON COLORING (All Pages & Components)
+   Gradient: #1D4ED8 (centerLeft) -> #E11D48 (centerRight)
+============================================================= */
+.lucide,
+svg.lucide,
+.brand-gradient-icon,
+.brand-gradient-icon-stat,
+.brand-gradient-icon-card {
+  stroke: #1D4ED8;
+  stroke: url(#brandIconGrad) !important;
+}
+
+/* Feature & Category icons inside cards and badges */
+[class*="rounded-xl"] > svg[stroke="currentColor"],
+[class*="rounded-2xl"] > svg[stroke="currentColor"],
+[class*="rounded-full"] > svg[stroke="currentColor"],
+.group\/card svg[stroke="currentColor"] {
+  stroke: #1D4ED8;
+  stroke: url(#brandIconGrad) !important;
+}
+
+/* When the icon container gets the solid brand gradient background on hover, make icon white */
+.group:hover [class*="group-hover:bg-gradient-to-r"] svg,
+.group:hover [class*="group-hover:text-white"] svg,
+[class*="group-hover:bg-gradient-to-r"]:hover svg,
+[class*="group-hover:text-white"]:hover svg {
+  stroke: #ffffff !important;
+}
+
+/* Exempt action buttons & containers that have solid white icon needs */
+.galaxy-btn svg.lucide,
+.galaxy-btn .galaxy-btn__icon svg.lucide,
+.btn-brand-solid svg,
+.btn-brand-gradient svg,
+svg.lucide.text-white,
+.text-white > svg.lucide,
+[class*="bg-[#1D4ED8]"] svg.lucide,
+[class*="bg-primary"] svg.lucide,
+[class*="bg-emerald-500"] svg.lucide,
+[class*="bg-emerald-600"] svg.lucide,
+.stroke-white,
+svg.stroke-white,
+svg.lucide.stroke-white {
+  stroke: #ffffff !important;
+  color: #ffffff !important;
+}
+
+/* Ensure cards, badges and light containers retain vibrant brand/icon color */
+.bg-white svg.lucide,
+[class*="bg-white"] svg.lucide,
+[class*="from-[#f8f9fe]"] svg.lucide,
+[class*="bg-[#f8f9fe]"] svg.lucide,
+[class*="bg-blue-50"] svg.lucide,
+[class*="bg-slate-50"] svg.lucide {
+  stroke: #1D4ED8;
+  stroke: url(#brandIconGrad) !important;
+  color: #1D4ED8 !important;
+}
+
+/* Ensure explicit colored icons inside cards & light controls retain their designated palette */
+[class*="text-emerald-"] > svg.lucide,
+svg.lucide[class*="text-emerald-"],
+svg.lucide.text-emerald-600 {
+  stroke: #059669 !important;
+  color: #059669 !important;
+}
+
+[class*="text-rose-"] > svg.lucide,
+svg.lucide[class*="text-rose-"],
+svg.lucide.text-rose-600 {
+  stroke: #e11d48 !important;
+  color: #e11d48 !important;
+}
+
+[class*="text-slate-400"] > svg.lucide,
+svg.lucide.text-slate-400 {
+  stroke: #94a3b8 !important;
+  color: #94a3b8 !important;
+}
+
+[class*="text-slate-500"] > svg.lucide,
+svg.lucide.text-slate-500 {
+  stroke: #64748b !important;
+  color: #64748b !important;
+}
+
+[class*="text-slate-600"] > svg.lucide,
+svg.lucide.text-slate-600 {
+  stroke: #475569 !important;
+  color: #475569 !important;
+}
+
+[class*="text-slate-700"] > svg.lucide,
+svg.lucide.text-slate-700 {
+  stroke: #334155 !important;
+  color: #334155 !important;
+}
+
+[class*="text-blue-600"] > svg.lucide,
+svg.lucide.text-blue-600 {
+  stroke: #2563eb !important;
+  color: #2563eb !important;
+}
+
+[class*="text-blue-700"] > svg.lucide,
+svg.lucide.text-blue-700 {
+  stroke: #1d4ed8 !important;
+  color: #1d4ed8 !important;
+}
+
+/* Exempt buttons/links that genuinely have dark/solid backgrounds or explicit white text */
+.bg-white .galaxy-btn svg.lucide,
+[class*="bg-white"] .galaxy-btn svg.lucide,
+.bg-white button[class*="bg-gradient-"] svg.lucide,
+.bg-white a[class*="bg-gradient-"] svg.lucide,
+.bg-white button.bg-slate-900 svg.lucide,
+.bg-white a.bg-slate-900 svg.lucide,
+.bg-white button.bg-slate-800 svg.lucide,
+.bg-white a.bg-slate-800 svg.lucide,
+.bg-white button.bg-blue-600 svg.lucide,
+.bg-white a.bg-blue-600 svg.lucide,
+.bg-white button.bg-blue-700 svg.lucide,
+.bg-white a.bg-blue-700 svg.lucide,
+.bg-white button.bg-emerald-600 svg.lucide,
+.bg-white a.bg-emerald-600 svg.lucide,
+.bg-white button.bg-rose-600 svg.lucide,
+.bg-white a.bg-rose-600 svg.lucide,
+button[class*="bg-gradient-"] svg.lucide,
+a[class*="bg-gradient-"] svg.lucide,
+button.bg-slate-900 svg.lucide,
+a.bg-slate-900 svg.lucide,
+button.bg-slate-800 svg.lucide,
+a.bg-slate-800 svg.lucide,
+button.bg-blue-600 svg.lucide,
+a.bg-blue-600 svg.lucide,
+button.bg-blue-700 svg.lucide,
+a.bg-blue-700 svg.lucide,
+button.bg-emerald-600 svg.lucide,
+a.bg-emerald-600 svg.lucide,
+button.bg-rose-600 svg.lucide,
+a.bg-rose-600 svg.lucide,
+button.text-white svg.lucide,
+a.text-white svg.lucide,
+.bg-white svg.lucide.text-white,
+[class*="bg-white"] svg.lucide.text-white,
+.text-white > svg.lucide,
+svg.lucide.text-white,
+svg.text-white,
+svg.stroke-white {
+  stroke: #ffffff !important;
+  color: #ffffff !important;
+}
+
+/* Galaxy button default curved arrow has an invisible 24x24 path bounding box; never stroke it */
+.galaxy-btn svg:not(.lucide):not(.galaxy-btn__icon),
+.galaxy-btn svg:not(.lucide):not(.galaxy-btn__icon) path {
+  stroke: none !important;
+}
+
+.galaxy-btn svg:not(.galaxy-btn__icon):not([fill="currentColor"]):not(.lucide) {
+  fill: none !important;
+}
+
+/* For filled SVG paths */
+svg.icon-gradient-fill path,
+svg.icon-gradient-fill polygon,
+svg.icon-gradient-fill circle,
+svg.icon-gradient-fill rect {
+  fill: url(#brandIconGrad) !important;
+}
