@@ -3,7 +3,7 @@
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Users, Trophy } from 'lucide-react';
+import { MapPin, Users, Trophy, Dumbbell, Pencil, Trash2 } from 'lucide-react';
 import { api, getAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
 import { EmptyState, ErrorRetry } from '@/components/ui/StateViews';
@@ -12,6 +12,8 @@ import type { Organisation, Tournament } from '@/lib/api/types';
 export default function OrganisationDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const [signedIn, setSignedIn] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+
   useEffect(() => {
     setSignedIn(Boolean(getAuthToken()));
   }, []);
@@ -22,6 +24,7 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
       api.get<{
         data: Organisation & {
           banner_url?: string | null;
+          sports?: string[];
           tournaments?: Tournament[];
           is_member?: boolean;
           my_role?: string | null;
@@ -30,6 +33,8 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
   });
 
   const org = data?.data;
+  const isAdmin = org?.my_role === 'owner' || org?.my_role === 'admin';
+  const isOwner = org?.my_role === 'owner';
 
   async function toggleJoin() {
     if (!org) return;
@@ -41,9 +46,23 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
     refetch();
   }
 
+  async function deleteTournament(tSlug: string, title: string) {
+    if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
+    setMsg(null);
+    try {
+      await api.del(`/tournaments/${tSlug}`);
+      setMsg(`Deleted "${title}".`);
+      refetch();
+    } catch (e: any) {
+      setMsg(e?.message || 'Could not delete tournament.');
+    }
+  }
+
   if (isLoading) return <div className="shell py-12"><div className="h-56 animate-pulse rounded-2xl bg-slate-100" /></div>;
-  if (isError) return <div className="shell py-12"><ErrorRetry onRetry={() => refetch()} /></div>;
+  if (isError) return <div className="shell py-12"><ErrorRetry message="Could not load organisation." onRetry={() => refetch()} /></div>;
   if (!org) return <div className="shell py-12"><EmptyState title="Organisation not found" ctaLabel="Browse Organisations" ctaHref="/publish" /></div>;
+
+  const sportsCount = Array.isArray(org.sports) && org.sports.length > 0 ? org.sports.length : 1;
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen pb-14">
@@ -53,7 +72,7 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
         <div className="h-32 w-full bg-gradient-to-r from-[#050B17] via-[#1D4ED8] to-[#E11D48]" />
       )}
 
-      <div className="shell -mt-10 space-y-8">
+      <div className="shell -mt-10 space-y-6">
         <div className="rounded-2xl border border-[#DDE3EE] bg-white p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="space-y-2">
             <span className="brand-pill">{org.sport_focus}</span>
@@ -63,6 +82,7 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
               <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {org.city}</span>
               <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {org.members_count} members</span>
               <span className="inline-flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> {org.tournaments_count ?? org.tournaments?.length ?? 0} tournaments</span>
+              <span className="inline-flex items-center gap-1"><Dumbbell className="h-3.5 w-3.5" /> {sportsCount} sports</span>
             </div>
           </div>
 
@@ -71,17 +91,43 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
               <GalaxyButton href={`/sign-in?redirect=${encodeURIComponent(`/c/${slug}`)}`} variant="gradient" size="sm">
                 Sign in to join
               </GalaxyButton>
-            ) : org.my_role === 'owner' ? (
-              <GalaxyButton href={`/publish/organisation/${slug}/members`} variant="gradient" size="sm">
-                Manage Members
-              </GalaxyButton>
             ) : (
-              <GalaxyButton variant={org.is_member ? 'white-gradient' : 'gradient'} size="sm" onClick={toggleJoin}>
-                {org.is_member ? 'Leave Club' : 'Join Club'}
-              </GalaxyButton>
+              <>
+                {org.is_member && !isOwner && (
+                  <GalaxyButton variant="white-gradient" size="sm" onClick={toggleJoin}>
+                    Leave
+                  </GalaxyButton>
+                )}
+                {!org.is_member && (
+                  <GalaxyButton variant="gradient" size="sm" onClick={toggleJoin}>
+                    Join Club
+                  </GalaxyButton>
+                )}
+                {isAdmin && (
+                  <>
+                    <Link
+                      href={`/publish/organisation/${slug}/edit`}
+                      className="inline-flex h-10 items-center rounded-full border border-[#DDE3EE] bg-white px-4 text-xs font-semibold text-[#0F172A] hover:border-[#1D4ED8]"
+                    >
+                      Edit
+                    </Link>
+                    <Link
+                      href={`/publish/organisation/${slug}/members`}
+                      className="inline-flex h-10 items-center rounded-full border border-[#DDE3EE] bg-white px-4 text-xs font-semibold text-[#0F172A] hover:border-[#1D4ED8]"
+                    >
+                      Manage members
+                    </Link>
+                    <GalaxyButton href={`/publish/tournament?org=${org.id}`} variant="gradient" size="sm">
+                      Create tournament
+                    </GalaxyButton>
+                  </>
+                )}
+              </>
             )}
           </div>
         </div>
+
+        {msg && <div className="rounded-xl border border-[#1D4ED8]/30 bg-blue-50 p-3 text-sm">{msg}</div>}
 
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-[#0F172A]">Tournaments by {org.name}</h2>
@@ -90,15 +136,33 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
               {org.tournaments!.map((t) => (
-                <Link
+                <div
                   key={t.id}
-                  href={`/tournaments/${t.slug}`}
-                  className="rounded-2xl border border-[#DDE3EE] bg-white p-5 shadow-sm hover:border-[#1D4ED8]"
+                  className="rounded-2xl border border-[#DDE3EE] bg-white p-5 shadow-sm flex flex-col justify-between gap-4"
                 >
-                  <div className="text-xs font-semibold uppercase text-[#1D4ED8]">{t.sport}</div>
-                  <div className="mt-2 font-semibold text-[#0F172A]">{t.title}</div>
-                  <div className="mt-1 text-xs text-[#64748B]">{t.city}</div>
-                </Link>
+                  <Link href={`/tournaments/${t.slug}`} className="block">
+                    <div className="text-xs font-semibold uppercase text-[#1D4ED8]">{t.sport}</div>
+                    <div className="mt-2 font-semibold text-[#0F172A] hover:text-[#1D4ED8]">{t.title}</div>
+                    <div className="mt-1 text-xs text-[#64748B]">{t.city}</div>
+                  </Link>
+                  {isOwner && (
+                    <div className="flex gap-2 pt-3 border-t border-[#E2E8F0] text-xs font-semibold">
+                      <Link
+                        href={`/publish/tournament/edit?slug=${t.slug}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1 text-[#0F172A] hover:border-[#1D4ED8]"
+                      >
+                        <Pencil className="h-3 w-3" /> Edit
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => deleteTournament(t.slug, t.title)}
+                        className="inline-flex items-center gap-1 rounded-full border border-rose-200 px-3 py-1 text-[#E11D48] hover:bg-rose-50"
+                      >
+                        <Trash2 className="h-3 w-3" /> Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}

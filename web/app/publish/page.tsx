@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Users, Settings, UserPlus } from 'lucide-react';
+import { MapPin, Users, Plus, UserPlus, ExternalLink } from 'lucide-react';
 import { api, getAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
 import { EmptyState, ErrorRetry, LoadingCards } from '@/components/ui/StateViews';
@@ -41,14 +41,14 @@ export default function PublishHubPage() {
               Create Organisation
             </GalaxyButton>
             <GalaxyButton href="/publish/tournament" variant="gradient" size="sm">
-              Create Tournament
+              New Tournament
             </GalaxyButton>
           </div>
         </div>
 
         {signedIn && (
           <section className="space-y-4">
-            <h2 className="text-lg font-semibold text-[#0F172A]">My Organisations</h2>
+            <h2 className="text-lg font-semibold text-[#0F172A]">Your Organisations</h2>
             {myOrgs.isLoading ? (
               <LoadingCards count={3} />
             ) : myOrgs.isError ? (
@@ -70,24 +70,26 @@ export default function PublishHubPage() {
                       </span>
                       <span className="text-xs text-[#64748B]">{org.tournaments_count ?? 0} tournaments</span>
                     </div>
-                    <Link href={`/c/${org.slug}`} className="block text-lg font-semibold text-[#0F172A] hover:text-[#1D4ED8]">
-                      {org.name}
-                    </Link>
+                    <div className="text-lg font-semibold text-[#0F172A]">{org.name}</div>
                     <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E2E8F0] text-xs font-semibold">
+                      <Link
+                        href={`/c/${org.slug}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1.5 text-[#0F172A] hover:border-[#1D4ED8]"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" /> Open
+                      </Link>
                       <Link
                         href={`/publish/organisation/${org.slug}/members`}
                         className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1.5 text-[#0F172A] hover:border-[#1D4ED8]"
                       >
-                        <UserPlus className="h-3.5 w-3.5" /> Open Members
+                        <UserPlus className="h-3.5 w-3.5" /> Members
                       </Link>
-                      {(org.my_role === 'owner' || org.my_role === 'admin') && (
-                        <Link
-                          href={`/publish/organisation/${org.slug}/edit`}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1.5 text-[#0F172A] hover:border-[#1D4ED8]"
-                        >
-                          <Settings className="h-3.5 w-3.5" /> Edit Org
-                        </Link>
-                      )}
+                      <Link
+                        href={`/publish/tournament?org=${org.id}`}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#0F172A] px-3 py-1.5 text-white hover:bg-[#1D4ED8]"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> New tournament
+                      </Link>
                     </div>
                   </div>
                 ))}
@@ -97,7 +99,7 @@ export default function PublishHubPage() {
         )}
 
         <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-[#0F172A]">All Organisations</h2>
+          <h2 className="text-lg font-semibold text-[#0F172A]">Browse Organisations</h2>
           {publicOrgs.isLoading ? (
             <LoadingCards count={3} />
           ) : publicOrgs.isError ? (

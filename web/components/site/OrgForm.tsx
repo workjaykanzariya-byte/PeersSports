@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api/client';
+import { api, API_BASE_URL, getAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
 
 const ALL_SPORTS = [
@@ -10,7 +10,18 @@ const ALL_SPORTS = [
   'Squash', 'Kabaddi', 'Padel', 'Carrom', 'Volleyball', 'Basketball', 'Chess', 'Race Sports',
 ];
 
-const ORG_TYPES = ['club', 'academy', 'school', 'association', 'community', 'corporate'];
+const ORG_TYPES = [
+  'School',
+  'College',
+  'Sports Club / Academy',
+  'Sports Turf / Arena',
+  'Sports Association',
+  'Independent Organizer',
+  'Corporate Company',
+  'Apartment Association',
+  'Alumni Group',
+  'Other',
+];
 
 export interface OrgFormInitial {
   name?: string;
@@ -22,7 +33,15 @@ export interface OrgFormInitial {
   logo_url?: string;
   banner_url?: string;
   contacts?: { email?: string; phone?: string };
-  social_links?: { instagram?: string; website?: string };
+  social_links?: {
+    website?: string;
+    instagram?: string;
+    facebook?: string;
+    youtube?: string;
+    x?: string;
+    linkedin?: string;
+    whatsapp?: string;
+  };
 }
 
 export function OrgForm({
@@ -37,20 +56,50 @@ export function OrgForm({
   const router = useRouter();
   const [name, setName] = useState(initial?.name || '');
   const [slug, setSlug] = useState(initial?.slug || '');
-  const [type, setType] = useState(initial?.type || 'club');
+  const [type, setType] = useState(initial?.type || ORG_TYPES[2]);
   const [city, setCity] = useState(initial?.city || '');
   const [description, setDescription] = useState(initial?.description || '');
   const [sports, setSports] = useState<string[]>(initial?.sports || ['Cricket']);
   const [logoUrl, setLogoUrl] = useState(initial?.logo_url || '');
   const [bannerUrl, setBannerUrl] = useState(initial?.banner_url || '');
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const [contactEmail, setContactEmail] = useState(initial?.contacts?.email || '');
   const [contactPhone, setContactPhone] = useState(initial?.contacts?.phone || '');
-  const [instagram, setInstagram] = useState(initial?.social_links?.instagram || '');
   const [website, setWebsite] = useState(initial?.social_links?.website || '');
+  const [instagram, setInstagram] = useState(initial?.social_links?.instagram || '');
+  const [facebook, setFacebook] = useState(initial?.social_links?.facebook || '');
+  const [youtube, setYoutube] = useState(initial?.social_links?.youtube || '');
+  const [xHandle, setXHandle] = useState(initial?.social_links?.x || '');
+  const [linkedin, setLinkedin] = useState(initial?.social_links?.linkedin || '');
+  const [whatsapp, setWhatsapp] = useState(initial?.social_links?.whatsapp || '');
   const [err, setErr] = useState<string | null>(null);
 
   function toggleSport(s: string) {
     setSports((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+  }
+
+  async function handleLogoUpload(file: File | null) {
+    if (!file) return;
+    setUploadingLogo(true);
+    setErr(null);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'logos');
+      const token = getAuthToken();
+      const res = await fetch(`${API_BASE_URL}/uploads`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: fd,
+      });
+      if (!res.ok) throw new Error('Logo upload failed');
+      const json = await res.json();
+      setLogoUrl(json.url);
+    } catch (e: any) {
+      setErr(e?.message || 'Could not upload logo file.');
+    } finally {
+      setUploadingLogo(false);
+    }
   }
 
   async function submit(e: React.FormEvent) {
@@ -68,7 +117,15 @@ export function OrgForm({
       logo_url: logoUrl || null,
       banner_url: bannerUrl || null,
       contacts: { email: contactEmail || null, phone: contactPhone || null },
-      social_links: { instagram: instagram || null, website: website || null },
+      social_links: {
+        website: website || null,
+        instagram: instagram || null,
+        facebook: facebook || null,
+        youtube: youtube || null,
+        x: xHandle || null,
+        linkedin: linkedin || null,
+        whatsapp: whatsapp || null,
+      },
     };
 
     try {
@@ -108,7 +165,7 @@ export function OrgForm({
           <label htmlFor="org-type" className="block text-xs font-semibold text-[#0F172A]">
             Organisation Type <span className="text-[#E11D48]">*</span>
           </label>
-          <select id="org-type" value={type} onChange={(e) => setType(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm capitalize">
+          <select id="org-type" value={type} onChange={(e) => setType(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
             {ORG_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
           </select>
         </div>
@@ -148,8 +205,18 @@ export function OrgForm({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="org-logo" className="block text-xs font-semibold text-[#0F172A]">Logo URL</label>
-          <input id="org-logo" type="url" value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
+          <label htmlFor="org-logo-file" className="block text-xs font-semibold text-[#0F172A]">
+            Logo (optional image upload)
+          </label>
+          <input
+            id="org-logo-file"
+            type="file"
+            accept="image/*"
+            onChange={(e) => handleLogoUpload(e.target.files?.[0] ?? null)}
+            className="mt-1 block w-full text-xs text-[#64748B] file:mr-3 file:rounded-full file:border-0 file:bg-[#F1F5F9] file:px-4 file:py-2 file:text-xs file:font-semibold file:text-[#0F172A]"
+          />
+          {uploadingLogo && <p className="mt-1 text-xs text-[#1D4ED8]">Uploading logo...</p>}
+          {logoUrl && <p className="mt-1 text-xs text-emerald-700 truncate">Uploaded: {logoUrl}</p>}
         </div>
         <div>
           <label htmlFor="org-banner" className="block text-xs font-semibold text-[#0F172A]">Banner URL</label>
@@ -168,18 +235,41 @@ export function OrgForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="org-ig" className="block text-xs font-semibold text-[#0F172A]">Instagram URL</label>
-          <input id="org-ig" value={instagram} onChange={(e) => setInstagram(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
-        </div>
-        <div>
-          <label htmlFor="org-web" className="block text-xs font-semibold text-[#0F172A]">Website URL</label>
-          <input id="org-web" value={website} onChange={(e) => setWebsite(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
+      <div className="space-y-3 pt-2 border-t border-[#E2E8F0]">
+        <span className="block text-xs font-semibold uppercase tracking-wider text-[#64748B]">Social Links</span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="org-web" className="block text-xs font-semibold text-[#0F172A]">Website</label>
+            <input id="org-web" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="org-ig" className="block text-xs font-semibold text-[#0F172A]">Instagram</label>
+            <input id="org-ig" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="https://instagram.com/..." className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="org-fb" className="block text-xs font-semibold text-[#0F172A]">Facebook</label>
+            <input id="org-fb" value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="https://facebook.com/..." className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="org-yt" className="block text-xs font-semibold text-[#0F172A]">YouTube</label>
+            <input id="org-yt" value={youtube} onChange={(e) => setYoutube(e.target.value)} placeholder="https://youtube.com/..." className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="org-x" className="block text-xs font-semibold text-[#0F172A]">X (Twitter)</label>
+            <input id="org-x" value={xHandle} onChange={(e) => setXHandle(e.target.value)} placeholder="https://x.com/..." className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+          </div>
+          <div>
+            <label htmlFor="org-li" className="block text-xs font-semibold text-[#0F172A]">LinkedIn</label>
+            <input id="org-li" value={linkedin} onChange={(e) => setLinkedin(e.target.value)} placeholder="https://linkedin.com/..." className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="org-wa" className="block text-xs font-semibold text-[#0F172A]">WhatsApp</label>
+            <input id="org-wa" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="https://wa.me/..." className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+          </div>
         </div>
       </div>
 
-      <GalaxyButton type="submit" variant="gradient" size="default" className="w-full">
+      <GalaxyButton type="submit" variant="gradient" size="default" className="w-full" disabled={uploadingLogo}>
         {mode === 'create' ? 'Create Organisation' : 'Save Changes'}
       </GalaxyButton>
     </form>

@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class UploadController extends Controller
+{
+    public function store(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,webp,gif,pdf|max:5120',
+            'folder' => 'nullable|in:logos,banners,posters,rulebooks,proofs',
+        ]);
+
+        $folder = $request->input('folder', 'general');
+        $path = $request->file('file')->store("uploads/{$folder}", 'public');
+
+        return response()->json([
+            'url' => asset("storage/{$path}"),
+            'path' => $path,
+        ], 201);
+    }
+}
