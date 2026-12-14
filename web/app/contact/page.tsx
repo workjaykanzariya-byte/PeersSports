@@ -24,8 +24,8 @@ export default function ContactPage() {
           <span className="brand-pill">Contact</span>
           <h1 className="text-3xl font-semibold text-[#0F172A]">Talk to {SITE.name}</h1>
           <p className="text-sm text-[#64748B]">Email: {SITE.email}</p>
-          {SITE.phone !== '+00 00000 00000' && <p className="text-sm text-[#64748B]">Phone: {SITE.phone}</p>}
-          {SITE.address !== 'TODO_ADDRESS' && <p className="text-sm text-[#64748B]">Address: {SITE.address}</p>}
+          {SITE.phone && <p className="text-sm text-[#64748B]">Phone: {SITE.phone}</p>}
+          {SITE.address && <p className="text-sm text-[#64748B]">Address: {SITE.address}</p>}
           <a href={SITE.whatsapp} target="_blank" rel="noopener noreferrer" className="inline-block text-sm font-semibold text-[#1D4ED8] hover:underline">
             Message us on WhatsApp →
           </a>

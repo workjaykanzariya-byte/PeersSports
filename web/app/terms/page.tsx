@@ -4,7 +4,7 @@ export default function TermsPage() {
   return (
     <div className="bg-[#F8FAFC] min-h-screen py-14">
       <div className="shell max-w-3xl space-y-6 rounded-2xl border border-[#DDE3EE] bg-white p-8 shadow-sm">
-        <span className="brand-pill">Legal · Draft — Replace Address Before Launch</span>
+        <span className="brand-pill">Legal</span>
         <h1 className="text-3xl font-semibold text-[#0F172A]">Terms of Service</h1>
         <p className="text-sm leading-relaxed text-[#64748B]">
           By accessing or using <strong>{SITE.name}</strong> ({SITE.domain}) and its companion
@@ -41,7 +41,7 @@ export default function TermsPage() {
           <h2 className="text-lg font-semibold text-[#0F172A]">4. Evolving Platform &amp; Legal Contact</h2>
           <p className="text-sm text-[#64748B]">
             {SITE.name} features and workflows evolve continuously. For legal or compliance
-            inquiries, contact <strong>{SITE.email}</strong> (Address: {SITE.address}).
+            inquiries, contact <strong>{SITE.email}</strong>.
           </p>
         </section>
       </div>

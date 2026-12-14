@@ -4,7 +4,7 @@ export default function PrivacyPage() {
   return (
     <div className="bg-[#F8FAFC] min-h-screen py-14">
       <div className="shell max-w-3xl space-y-6 rounded-2xl border border-[#DDE3EE] bg-white p-8 shadow-sm">
-        <span className="brand-pill">Legal · Draft — Replace Address Before Launch</span>
+        <span className="brand-pill">Legal</span>
         <h1 className="text-3xl font-semibold text-[#0F172A]">Privacy Policy</h1>
         <p className="text-sm leading-relaxed text-[#64748B]">
           This Privacy Policy explains how <strong>{SITE.name}</strong> ({SITE.domain}) collects,
@@ -41,8 +41,7 @@ export default function PrivacyPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-semibold text-[#0F172A]">4. Contact for Privacy Inquiries</h2>
           <p className="text-sm text-[#64748B]">
-            Questions or deletion requests may be sent to <strong>{SITE.email}</strong> (Address:{' '}
-            {SITE.address}).
+            Questions or deletion requests may be sent to <strong>{SITE.email}</strong>.
           </p>
         </section>
       </div>
