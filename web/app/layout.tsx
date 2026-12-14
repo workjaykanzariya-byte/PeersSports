@@ -2,8 +2,7 @@ import type { Metadata } from 'next';
 import '@/styles/globals.css';
 import '@/styles/sections.css';
 import { QueryProvider } from '@/components/providers/QueryProvider';
-import { Header } from '@/components/site/Header';
-import { Footer } from '@/components/site/Footer';
+import { AppChrome } from '@/components/site/AppChrome';
 import { SITE } from '@/lib/data/site';
 
 export const metadata: Metadata = {
@@ -44,9 +43,7 @@ export default function RootLayout({
           </defs>
         </svg>
         <QueryProvider>
-          <Header />
-          <main className="flex-1">{children}</main>
-          <Footer />
+          <AppChrome>{children}</AppChrome>
         </QueryProvider>
       </body>
     </html>
