@@ -1732,8 +1732,6 @@ pre, code {
    UNIVERSAL GRADIENT ICON COLORING (All Pages & Components)
    Gradient: #1D4ED8 (centerLeft) -> #E11D48 (centerRight)
 ============================================================= */
-.lucide,
-svg.lucide,
 .brand-gradient-icon,
 .brand-gradient-icon-stat,
 .brand-gradient-icon-card {
@@ -1742,13 +1740,7 @@ svg.lucide,
 }
 
 /* Feature & Category icons inside cards and badges */
-[class*="rounded-xl"] > svg[stroke="currentColor"],
-[class*="rounded-2xl"] > svg[stroke="currentColor"],
-[class*="rounded-full"] > svg[stroke="currentColor"],
-.group\/card svg[stroke="currentColor"] {
-  stroke: #1D4ED8;
-  stroke: url(#brandIconGrad) !important;
-}
+
 
 /* When the icon container gets the solid brand gradient background on hover, make icon white */
 .group:hover [class*="group-hover:bg-gradient-to-r"] svg,
