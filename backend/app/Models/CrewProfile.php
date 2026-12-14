@@ -10,6 +10,9 @@ class CrewProfile extends Model
 
     protected $casts = [
         'sports' => 'array',
+        'languages' => 'array',
         'approved' => 'boolean',
+        'negotiable' => 'boolean',
+        'consent_public' => 'boolean',
     ];
 }
