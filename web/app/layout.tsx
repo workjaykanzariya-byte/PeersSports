@@ -28,7 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" data-design="d1" className="h-full antialiased">
-      <body className="min-h-full flex flex-col bg-white text-[#0F172A]">
+      <body className="min-h-full flex flex-col text-[#0F172A]">
         <svg
           width="0"
           height="0"

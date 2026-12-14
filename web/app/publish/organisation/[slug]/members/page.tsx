@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Copy, QrCode, Trash2, UserPlus } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { RequireAuth } from '@/components/site/RequireAuth';
 import { EmptyState, ErrorRetry, LoadingCards } from '@/components/ui/StateViews';
 
 interface MemberRow {
@@ -89,6 +90,7 @@ export default function OrgMembersPage({ params }: { params: Promise<{ slug: str
   }
 
   return (
+    <RequireAuth>
     <div className="bg-[#F8FAFC] min-h-screen py-10 px-4">
       <div className="shell space-y-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -241,5 +243,6 @@ export default function OrgMembersPage({ params }: { params: Promise<{ slug: str
         )}
       </div>
     </div>
+    </RequireAuth>
   );
 }

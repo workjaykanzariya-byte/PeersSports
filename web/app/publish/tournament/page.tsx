@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { RequireAuth } from '@/components/site/RequireAuth';
 import type { Organisation } from '@/lib/api/types';
 
 const STEPS = ['Basics', 'Categories & Fees', 'Registration & Payment', 'Venue & Links', 'Preview & Publish'];
@@ -57,9 +58,9 @@ export default function CreateTournamentWizardPage() {
   const [endDate, setEndDate] = useState('');
   const [description, setDescription] = useState('');
 
-  const [categories, setCategories] = useState([
-    { name: 'Open Category', entry_type: 'team', entry_fee: 1000 },
-  ]);
+  const [categories, setCategories] = useState<
+    { name: string; entry_type: string; entry_fee: number }[]
+  >([]);
 
   const [acceptRegistrations, setAcceptRegistrations] = useState(true);
   const [squadSize, setSquadSize] = useState(11);
@@ -150,7 +151,25 @@ export default function CreateTournamentWizardPage() {
     }
   }
 
+  const isWizardValid =
+    Boolean(title.trim() && startDate && (endDate || startDate) && city.trim() && venue.trim()) &&
+    categories.length > 0 &&
+    categories.every((c) => c.name.trim().length > 0);
+
+  function handleStepClick(targetIdx: number) {
+    if (targetIdx <= step) {
+      setErr(null);
+      setStep(targetIdx);
+      return;
+    }
+    for (let s = step; s < targetIdx; s++) {
+      if (!validateStep(s)) return;
+    }
+    setStep(targetIdx);
+  }
+
   return (
+    <RequireAuth>
     <div className="bg-[#F8FAFC] min-h-screen py-10 px-4">
       <div className="mx-auto max-w-3xl space-y-6">
         <div>
@@ -163,7 +182,7 @@ export default function CreateTournamentWizardPage() {
             <button
               key={s}
               type="button"
-              onClick={() => setStep(i)}
+              onClick={() => handleStepClick(i)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                 step === i ? 'bg-[#0F172A] text-white' : 'bg-white border border-[#DDE3EE] text-[#64748B]'
               }`}
@@ -404,7 +423,13 @@ export default function CreateTournamentWizardPage() {
                 Next Step
               </GalaxyButton>
             ) : (
-              <GalaxyButton type="button" variant="gradient" size="sm" onClick={publish}>
+              <GalaxyButton
+                type="button"
+                variant="gradient"
+                size="sm"
+                disabled={!isWizardValid}
+                onClick={publish}
+              >
                 Publish Tournament
               </GalaxyButton>
             )}
@@ -412,5 +437,6 @@ export default function CreateTournamentWizardPage() {
         </div>
       </div>
     </div>
+    </RequireAuth>
   );
 }

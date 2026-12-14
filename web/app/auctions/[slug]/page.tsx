@@ -9,6 +9,7 @@ import { getEcho } from '@/lib/echo/client';
 import { openRazorpayCheckout } from '@/lib/razorpay';
 import { SITE } from '@/lib/data/site';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { EmptyState, ErrorRetry } from '@/components/ui/StateViews';
 import type { Auction, AuctionPlayer, AuctionTeam, RazorpayOrderResponse } from '@/lib/api/types';
 
 type RoleTab = 'viewer' | 'owner' | 'auctioneer' | 'register' | 'results' | 'config';
@@ -25,7 +26,7 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
   const [pRole, setPRole] = useState('All-Rounder');
   const [pCity, setPCity] = useState('');
 
-  const { data, isLoading, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['auction-room', slug],
     queryFn: () =>
       api.get<{
@@ -62,10 +63,18 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
     );
   }
 
+  if (isError) {
+    return (
+      <div className="shell max-w-xl py-16">
+        <ErrorRetry message="Could not load auction room." onRetry={() => refetch()} />
+      </div>
+    );
+  }
+
   if (!auction) {
     return (
-      <div className="shell py-20 text-center">
-        <h1 className="text-2xl font-semibold">Auction not found</h1>
+      <div className="shell max-w-xl py-16">
+        <EmptyState title="Auction not found" ctaLabel="Browse Auctions" ctaHref="/auctions" />
       </div>
     );
   }
