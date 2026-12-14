@@ -48,7 +48,7 @@ function SignInInner() {
   }
 
   return (
-    <div className="relative min-h-[85vh] flex items-center justify-center overflow-hidden bg-[#060e1e] py-12 px-4">
+    <div className="relative min-h-screen flex items-center justify-center overflow-hidden bg-[#060e1e] pt-24 pb-12 px-4">
       <video
         muted
         autoPlay
