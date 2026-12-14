@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, setAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 function SignInInner() {
   const router = useRouter();
@@ -102,14 +103,12 @@ function SignInInner() {
                 Forgot password?
               </Link>
             </div>
-            <input
+            <PasswordInput
               id="signin-password"
               required
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm text-[#0F172A] focus:ring-2 focus:ring-[#1D4ED8]"
             />
           </div>
 

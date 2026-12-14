@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { api } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 export default function ForgotPasswordPage() {
   const [step, setStep] = useState<'request' | 'reset' | 'done'>('request');
@@ -76,13 +77,13 @@ export default function ForgotPasswordPage() {
               <label htmlFor="fp-pass" className="block text-xs font-semibold text-[#0F172A]">
                 New Password <span className="text-[#E11D48]">*</span>
               </label>
-              <input id="fp-pass" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
+              <PasswordInput id="fp-pass" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <div>
               <label htmlFor="fp-pass2" className="block text-xs font-semibold text-[#0F172A]">
                 Confirm New Password <span className="text-[#E11D48]">*</span>
               </label>
-              <input id="fp-pass2" required type="password" value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
+              <PasswordInput id="fp-pass2" required value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} />
             </div>
             <GalaxyButton type="submit" variant="gradient" size="default" className="w-full">
               Update Password

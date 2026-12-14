@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { api, setAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { PasswordInput } from '@/components/ui/PasswordInput';
 
 function SignUpInner() {
   const router = useRouter();
@@ -69,13 +70,13 @@ function SignUpInner() {
             <label htmlFor="su-pass" className="block text-xs font-semibold text-[#0F172A]">
               Password (min 8 chars) <span className="text-[#E11D48]">*</span>
             </label>
-            <input id="su-pass" required type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
+            <PasswordInput id="su-pass" required value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           <div>
             <label htmlFor="su-pass2" className="block text-xs font-semibold text-[#0F172A]">
               Confirm Password <span className="text-[#E11D48]">*</span>
             </label>
-            <input id="su-pass2" required type="password" value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
+            <PasswordInput id="su-pass2" required value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} />
           </div>
           <GalaxyButton type="submit" variant="gradient" size="default" className="w-full">
             Sign up
