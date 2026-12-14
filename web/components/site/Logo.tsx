@@ -15,15 +15,11 @@ export function Logo({ className, dark = false, href = '/' }: LogoProps) {
   return (
     <Link
       href={href}
-      className={cn(
-        'inline-flex items-center select-none',
-        dark && 'rounded-xl bg-white px-2.5 py-1.5',
-        className
-      )}
+      className={cn('inline-flex items-center select-none', className)}
       aria-label={SITE.name}
     >
       <Image
-        src="/images/logo.jpg"
+        src={dark ? '/images/logo.png' : '/images/logo.jpg'}
         alt={SITE.name}
         width={260}
         height={76}

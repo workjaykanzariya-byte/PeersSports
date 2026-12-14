@@ -119,7 +119,7 @@ export function HomeHero() {
           />
 
           {/* Top bar: chip left */}
-          <div className="shell relative z-10 flex items-center justify-between pt-6">
+          <div className="shell relative z-10 flex items-center justify-between pt-24">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#060e1e]/60 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
               <span className="h-2 w-2 rounded-full bg-[#E11D48]" />
               Tournaments · Auctions · Live scores
@@ -199,7 +199,7 @@ export function HomeHero() {
               }}
             />
 
-            <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
+            <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-4 pt-20 pb-4">
               <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#060e1e]/65 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" />
                 Tournaments · Auctions · Live scores

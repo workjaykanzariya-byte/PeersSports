@@ -24,10 +24,21 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasToken, setHasToken] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     setHasToken(Boolean(getAuthToken()));
   }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
+
+  const hasDarkHero = pathname === '/' || pathname === '/sign-in';
+  const isTransparent = hasDarkHero && !scrolled && !open;
 
   const { data: meData } = useQuery({
     queryKey: ['auth-me', hasToken],
@@ -53,13 +64,31 @@ export function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#E2E8F0] bg-white/95 backdrop-blur-md">
+    <header
+      className={`${
+        hasDarkHero ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
+      } z-50 w-full transition-colors duration-300 ${
+        isTransparent
+          ? 'border-b border-transparent bg-gradient-to-b from-[#060e1e]/60 to-transparent'
+          : 'border-b border-[#E2E8F0]/70 bg-white/80 backdrop-blur-md'
+      }`}
+    >
       <div className="shell flex h-18 items-center justify-between gap-4">
-        <Logo />
+        <Logo dark={isTransparent} />
 
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#0F172A]">
+        <nav
+          className={`hidden lg:flex items-center gap-6 text-sm font-medium ${
+            isTransparent ? 'text-white/90' : 'text-[#0F172A]'
+          }`}
+        >
           {NAV_ITEMS.map((item) => (
-            <Link key={item.href} href={item.href} className="whitespace-nowrap transition-colors hover:text-[#1D4ED8]">
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`whitespace-nowrap transition-colors ${
+                isTransparent ? 'hover:text-white' : 'hover:text-[#1D4ED8]'
+              }`}
+            >
               {item.label}
             </Link>
           ))}
@@ -70,7 +99,11 @@ export function Header() {
             href={SITE.whatsapp}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#DDE3EE] px-4 py-2 text-sm font-medium text-[#0F172A] transition hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-sm font-medium transition ${
+              isTransparent
+                ? 'border-white/25 bg-white/10 text-white backdrop-blur-sm hover:border-white/50 hover:bg-white/15'
+                : 'border-[#DDE3EE] text-[#0F172A] hover:border-[#1D4ED8] hover:text-[#1D4ED8]'
+            }`}
           >
             <MessageCircle className="h-4 w-4" />
             Talk to us
@@ -81,7 +114,11 @@ export function Header() {
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#DDE3EE] bg-white px-3.5 py-2 text-sm font-medium text-[#0F172A] hover:border-[#1D4ED8]"
+                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition ${
+                  isTransparent
+                    ? 'border-white/25 bg-white/10 text-white backdrop-blur-sm hover:border-white/50 hover:bg-white/15'
+                    : 'border-[#DDE3EE] bg-white text-[#0F172A] hover:border-[#1D4ED8]'
+                }`}
               >
                 <User className="h-4 w-4" />
                 <span className="max-w-[120px] truncate">{user.name}</span>
@@ -123,7 +160,12 @@ export function Header() {
               )}
             </div>
           ) : (
-            <Link href={signInHref} className="px-3 py-2 text-sm font-medium text-[#0F172A] hover:text-[#1D4ED8]">
+            <Link
+              href={signInHref}
+              className={`px-3 py-2 text-sm font-medium transition-colors ${
+                isTransparent ? 'text-white/90 hover:text-white' : 'text-[#0F172A] hover:text-[#1D4ED8]'
+              }`}
+            >
               Sign in
             </Link>
           )}
@@ -136,7 +178,11 @@ export function Header() {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#8190A7] bg-white text-[#0F172A]"
+          className={`lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
+            isTransparent
+              ? 'border-white/25 bg-white/10 text-white backdrop-blur-sm hover:bg-white/15'
+              : 'border-[#8190A7] bg-white text-[#0F172A]'
+          }`}
           aria-label="Toggle navigation menu"
         >
           {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
