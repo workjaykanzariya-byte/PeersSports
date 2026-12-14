@@ -1734,9 +1734,8 @@ pre, code {
 }
 
 /* =============================================================
-   UNIVERSAL GRADIENT ICON COLORING (All Pages & Components)
-   Gradient: #1D4ED8 (centerLeft) -> #E11D48 (centerRight)
-============================================================= */
+   ICON COLORING (Clean currentColor inheritance)
+   ============================================================= */
 .brand-gradient-icon,
 .brand-gradient-icon-stat,
 .brand-gradient-icon-card {
@@ -1744,30 +1743,12 @@ pre, code {
   stroke: url(#brandIconGrad) !important;
 }
 
-/* Feature & Category icons inside cards and badges */
-
-
-/* When the icon container gets the solid brand gradient background on hover, make icon white */
-.group:hover [class*="group-hover:bg-gradient-to-r"] svg,
-.group:hover [class*="group-hover:text-white"] svg,
-[class*="group-hover:bg-gradient-to-r"]:hover svg,
-[class*="group-hover:text-white"]:hover svg {
-  stroke: #ffffff !important;
-}
-
-/* Exempt action buttons & containers that have solid white icon needs */
-.galaxy-btn svg.lucide,
-.galaxy-btn .galaxy-btn__icon svg.lucide,
+.galaxy-btn--gradient svg.lucide,
+.galaxy-btn--gradient-white svg.lucide,
 .btn-brand-solid svg,
 .btn-brand-gradient svg,
 svg.lucide.text-white,
 .text-white > svg.lucide,
-.text-white svg.lucide,
-[class*="bg-[#1D4ED8]"] svg.lucide,
-[class*="from-[#1D4ED8]"] svg.lucide,
-[class*="bg-primary"] svg.lucide,
-[class*="bg-emerald-500"] svg.lucide,
-[class*="bg-emerald-600"] svg.lucide,
 .stroke-white,
 svg.stroke-white,
 svg.lucide.stroke-white {
@@ -1775,114 +1756,10 @@ svg.lucide.stroke-white {
   color: #ffffff !important;
 }
 
-/* Preserve explicit gold/emerald/sky/rose icon colors on dark surfaces */
-svg.lucide[class*="text-[#D4AF37]"] {
-  stroke: #D4AF37 !important;
-  color: #D4AF37 !important;
-}
-svg.lucide[class*="text-[#38BDF8]"] {
-  stroke: #38BDF8 !important;
-  color: #38BDF8 !important;
-}
-svg.lucide[class*="text-[#FB7185]"] {
-  stroke: #FB7185 !important;
-  color: #FB7185 !important;
-}
-
-/* Light container Lucide icons inherit currentColor cleanly */
-
-/* Ensure explicit colored icons inside cards & light controls retain their designated palette */
-[class*="text-emerald-"] > svg.lucide,
-svg.lucide[class*="text-emerald-"],
-svg.lucide.text-emerald-600 {
-  stroke: #059669 !important;
-  color: #059669 !important;
-}
-
-[class*="text-rose-"] > svg.lucide,
-svg.lucide[class*="text-rose-"],
-svg.lucide.text-rose-600 {
-  stroke: #e11d48 !important;
-  color: #e11d48 !important;
-}
-
-[class*="text-slate-400"] > svg.lucide,
-svg.lucide.text-slate-400 {
-  stroke: #94a3b8 !important;
-  color: #94a3b8 !important;
-}
-
-[class*="text-slate-500"] > svg.lucide,
-svg.lucide.text-slate-500 {
-  stroke: #64748b !important;
-  color: #64748b !important;
-}
-
-[class*="text-slate-600"] > svg.lucide,
-svg.lucide.text-slate-600 {
-  stroke: #475569 !important;
-  color: #475569 !important;
-}
-
-[class*="text-slate-700"] > svg.lucide,
-svg.lucide.text-slate-700 {
-  stroke: #334155 !important;
-  color: #334155 !important;
-}
-
-[class*="text-blue-600"] > svg.lucide,
-svg.lucide.text-blue-600 {
-  stroke: #2563eb !important;
-  color: #2563eb !important;
-}
-
-[class*="text-blue-700"] > svg.lucide,
-svg.lucide.text-blue-700 {
-  stroke: #1d4ed8 !important;
-  color: #1d4ed8 !important;
-}
-
-/* Exempt buttons/links that genuinely have dark/solid backgrounds or explicit white text */
-.bg-white .galaxy-btn svg.lucide,
-[class*="bg-white"] .galaxy-btn svg.lucide,
-.bg-white button[class*="bg-gradient-"] svg.lucide,
-.bg-white a[class*="bg-gradient-"] svg.lucide,
-.bg-white button.bg-slate-900 svg.lucide,
-.bg-white a.bg-slate-900 svg.lucide,
-.bg-white button.bg-slate-800 svg.lucide,
-.bg-white a.bg-slate-800 svg.lucide,
-.bg-white button.bg-blue-600 svg.lucide,
-.bg-white a.bg-blue-600 svg.lucide,
-.bg-white button.bg-blue-700 svg.lucide,
-.bg-white a.bg-blue-700 svg.lucide,
-.bg-white button.bg-emerald-600 svg.lucide,
-.bg-white a.bg-emerald-600 svg.lucide,
-.bg-white button.bg-rose-600 svg.lucide,
-.bg-white a.bg-rose-600 svg.lucide,
-button[class*="bg-gradient-"] svg.lucide,
-a[class*="bg-gradient-"] svg.lucide,
-button.bg-slate-900 svg.lucide,
-a.bg-slate-900 svg.lucide,
-button.bg-slate-800 svg.lucide,
-a.bg-slate-800 svg.lucide,
-button.bg-blue-600 svg.lucide,
-a.bg-blue-600 svg.lucide,
-button.bg-blue-700 svg.lucide,
-a.bg-blue-700 svg.lucide,
-button.bg-emerald-600 svg.lucide,
-a.bg-emerald-600 svg.lucide,
-button.bg-rose-600 svg.lucide,
-a.bg-rose-600 svg.lucide,
-button.text-white svg.lucide,
-a.text-white svg.lucide,
-.bg-white svg.lucide.text-white,
-[class*="bg-white"] svg.lucide.text-white,
-.text-white > svg.lucide,
-svg.lucide.text-white,
-svg.text-white,
-svg.stroke-white {
-  stroke: #ffffff !important;
-  color: #ffffff !important;
+.galaxy-btn--white-gradient .galaxy-btn__icon svg.lucide,
+.galaxy-btn--transparent-light .galaxy-btn__icon svg.lucide {
+  stroke: #1D4ED8 !important;
+  color: #1D4ED8 !important;
 }
 
 /* Galaxy button default curved arrow has an invisible 24x24 path bounding box; never stroke it */
