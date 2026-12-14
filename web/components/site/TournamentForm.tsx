@@ -37,6 +37,7 @@ const PAYMENT_METHODS = [
   { value: 'upi_and_bank', label: 'UPI and bank' },
   { value: 'cash', label: 'Cash' },
   { value: 'contact_organiser', label: 'Contact organiser' },
+  { value: 'razorpay', label: 'Razorpay Online Checkout' },
 ];
 
 export interface CustomQuestion {
