@@ -48,8 +48,28 @@ function SignInInner() {
   }
 
   return (
-    <div className="bg-[#F8FAFC] min-h-[80vh] py-12 px-4">
-      <div className="mx-auto max-w-md rounded-2xl border border-[#DDE3EE] bg-white p-6 sm:p-8 shadow-sm space-y-5">
+    <div className="relative min-h-[85vh] flex items-center justify-center overflow-hidden bg-[#060e1e] py-12 px-4">
+      <video
+        muted
+        autoPlay
+        loop
+        playsInline
+        preload="auto"
+        poster="/hero/hero-poster.jpg"
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
+      >
+        <source src="/hero/hero.mp4" type="video/mp4" />
+      </video>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(6,14,30,0.55) 0%, rgba(6,14,30,0.72) 60%, #060e1e 100%)',
+        }}
+      />
+      <div className="relative z-10 mx-auto w-full max-w-md rounded-2xl border border-white/20 bg-white/95 p-6 sm:p-8 shadow-2xl backdrop-blur-md space-y-5">
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A]">Sign in to Peers Sports</h1>
           <p className="mt-1 text-xs text-[#64748B]">You will be returned to {redirectTo} after signing in.</p>
