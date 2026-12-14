@@ -22,6 +22,7 @@ class AuthController extends Controller
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
             'handle' => 'nullable|string|max:60|alpha_dash|unique:users,handle',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
         $user = User::create([
@@ -32,7 +33,7 @@ class AuthController extends Controller
             'athlete_id' => $this->uniqueAthleteId(),
         ]);
 
-        $token = $user->createToken('peers-sports')->plainTextToken;
+        $token = $user->createToken($data['device_name'] ?? 'peers-sports-web')->plainTextToken;
 
         return response()->json([
             'user' => $this->serializeUser($user),
@@ -45,6 +46,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
         $user = User::where('email', $data['email'])->first();
@@ -61,7 +63,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken('peers-sports')->plainTextToken;
+        $token = $user->createToken($data['device_name'] ?? 'peers-sports-web')->plainTextToken;
 
         return response()->json([
             'user' => $this->serializeUser($user->fresh()),
@@ -73,6 +75,7 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'id_token' => 'required|string',
+            'device_name' => 'nullable|string|max:100',
         ]);
 
         $res = Http::timeout(8)->get('https://oauth2.googleapis.com/tokeninfo', [
@@ -112,7 +115,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $token = $user->createToken('peers-sports-google')->plainTextToken;
+        $token = $user->createToken($data['device_name'] ?? 'peers-sports-google')->plainTextToken;
 
         return response()->json([
             'user' => $this->serializeUser($user->fresh()),
@@ -195,6 +198,35 @@ class AuthController extends Controller
     {
         $request->user()?->currentAccessToken()?->delete();
         return response()->json(['message' => 'Logged out.']);
+    }
+
+    public function sessions(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $currentId = $user->currentAccessToken()?->id;
+
+        $sessions = $user->tokens()
+            ->orderByDesc('last_used_at')
+            ->get(['id', 'name', 'last_used_at', 'created_at'])
+            ->map(fn ($t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'last_used_at' => $t->last_used_at,
+                'created_at' => $t->created_at,
+                'is_current' => $t->id === $currentId,
+            ]);
+
+        return response()->json(['sessions' => $sessions]);
+    }
+
+    public function revokeSession(Request $request, int $id): JsonResponse
+    {
+        $deleted = $request->user()->tokens()->where('id', $id)->delete();
+        if (! $deleted) {
+            return response()->json(['message' => 'Session not found.'], 404);
+        }
+
+        return response()->json(['message' => 'Session revoked.']);
     }
 
     private function uniqueHandle(string $name): string

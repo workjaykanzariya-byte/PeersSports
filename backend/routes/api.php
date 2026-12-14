@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AppSyncController;
 use App\Http\Controllers\Api\V1\AuctionController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\MarketplaceController;
@@ -60,8 +61,16 @@ Route::prefix('v1')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/uploads', [UploadController::class, 'store']);
         Route::get('/auth/me', [AuthController::class, 'me']);
+        Route::get('/auth/sessions', [AuthController::class, 'sessions']);
+        Route::delete('/auth/sessions/{id}', [AuthController::class, 'revokeSession']);
         Route::patch('/profile', [AuthController::class, 'updateProfile']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+        // Unified Website <-> Mobile App Instant Sync
+        Route::get('/sync', [AppSyncController::class, 'sync']);
+        Route::get('/sync/stream', [AppSyncController::class, 'stream']);
+        Route::post('/devices/register', [AppSyncController::class, 'registerDevice']);
+        Route::delete('/devices/{token}', [AppSyncController::class, 'unregisterDevice']);
 
         Route::get('/dashboard', [TournamentController::class, 'myDashboard']);
         Route::get('/my/organisations', [OrganisationController::class, 'myOrganisations']);
