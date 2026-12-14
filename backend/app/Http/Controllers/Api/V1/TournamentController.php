@@ -138,6 +138,7 @@ class TournamentController extends Controller
             'payment_method' => $data['payment_method'] ?? 'free',
             'payment_notes' => $data['payment_notes'] ?? null,
             'cover_url' => $data['cover_url'] ?? null,
+            'posters' => $data['posters'] ?? ($data['cover_url'] ? [$data['cover_url']] : []),
             'rulebook_url' => $data['rulebook_url'] ?? null,
             'whatsapp_url' => $data['whatsapp_url'] ?? null,
             'contact' => $data['contact'] ?? null,
@@ -196,6 +197,9 @@ class TournamentController extends Controller
 
         if (! $tournament->accept_registrations) {
             throw ValidationException::withMessages(['registration' => 'Registrations are currently closed for this tournament.']);
+        }
+        if ($tournament->registration_deadline && now()->greaterThan($tournament->registration_deadline)) {
+            throw ValidationException::withMessages(['registration' => 'Registration deadline has passed for this tournament.']);
         }
 
         $user = $request->user('sanctum');
@@ -363,8 +367,9 @@ class TournamentController extends Controller
             'accept_registrations' => 'nullable|boolean',
             'registration_opens_at' => 'nullable|date',
             'registration_deadline' => 'nullable|date',
-            'squad_size' => 'nullable|integer|min:1|max:50',
+            'squad_size' => 'nullable|integer|min:5|max:15',
             'custom_questions' => 'nullable|array',
+            'posters' => 'nullable|array',
             'country' => 'nullable|string|max:80',
             'city' => 'required|string|max:100',
             'venue' => 'required|string|max:200',

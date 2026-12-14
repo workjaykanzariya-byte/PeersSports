@@ -155,3 +155,6 @@ CREATE TABLE IF NOT EXISTS auction_conductors (
   updated_at TIMESTAMP NULL,
   UNIQUE (auction_id, user_id)
 );
+
+-- Section 3: Multiple tournament posters
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS posters JSONB NULL;

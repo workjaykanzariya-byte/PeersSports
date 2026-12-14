@@ -39,7 +39,7 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
         data: Tournament & {
           payment_method?: string;
           payment_notes?: string | null;
-          custom_questions?: string[] | null;
+          custom_questions?: (string | { label: string; type: string; options?: string[] })[] | null;
         };
       }>(`/tournaments/${slug}`),
   });
@@ -219,16 +219,33 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
             </div>
           </div>
 
-          {(tournament.custom_questions ?? []).map((q) => (
-            <div key={q}>
-              <label className="block text-xs font-semibold text-[#0F172A]">{q}</label>
-              <input
-                value={answers[q] || ''}
-                onChange={(e) => setAnswers((prev) => ({ ...prev, [q]: e.target.value }))}
-                className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm"
-              />
-            </div>
-          ))}
+          {(tournament.custom_questions ?? []).map((rawQ, idx) => {
+            const q = typeof rawQ === 'string' ? { label: rawQ, type: 'text', options: [] } : rawQ;
+            return (
+              <div key={idx}>
+                <label className="block text-xs font-semibold text-[#0F172A]">{q.label}</label>
+                {q.type === 'dropdown' ? (
+                  <select
+                    value={answers[q.label] || ''}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [q.label]: e.target.value }))}
+                    className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm"
+                  >
+                    <option value="">Select...</option>
+                    {(q.options ?? []).map((opt) => (
+                      <option key={opt} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type={q.type === 'date_of_birth' ? 'date' : q.type === 'number' ? 'number' : 'text'}
+                    value={answers[q.label] || ''}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [q.label]: e.target.value }))}
+                    className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm"
+                  />
+                )}
+              </div>
+            );
+          })}
 
           {isManual && selectedCat && selectedCat.entry_fee > 0 && (
             <div className="rounded-xl border border-[#DDE3EE] bg-[#F8FAFC] p-4 space-y-3">

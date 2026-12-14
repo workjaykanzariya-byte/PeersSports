@@ -17,6 +17,7 @@ class Tournament extends Model
         'registration_deadline' => 'datetime',
         'accept_registrations' => 'boolean',
         'custom_questions' => 'array',
+        'posters' => 'array',
     ];
 
     public function organisation(): BelongsTo
