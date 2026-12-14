@@ -7,7 +7,7 @@ const GROUPS = [
       { name: 'Organisation pages', desc: 'Dedicated public profile for your club, academy, or association.' },
       { name: 'Tournament pages', desc: 'SEO-ready event pages with rules, venues, categories, and share links.' },
       { name: 'Flexible registrations', desc: 'Individual, doubles, and team roster sign-ups with entry caps.' },
-      { name: 'Razorpay online payments', desc: 'Instant UPI/card/netbanking checkout with automated verification & receipts.' },
+      { name: 'Manual payments', desc: 'Instant UPI/card/netbanking checkout with automated verification & receipts.' },
     ],
   },
   {
