@@ -24,21 +24,27 @@ export function Header() {
   const [open, setOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [hasToken, setHasToken] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
 
   useEffect(() => {
     setHasToken(Boolean(getAuthToken()));
   }, [pathname]);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      if (pathname === '/') {
+        setPastHero(window.scrollY > 560);
+      } else {
+        setPastHero(false);
+      }
+    };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [pathname]);
 
   const hasDarkHero = pathname === '/' || pathname === '/sign-in';
-  const isTransparent = hasDarkHero && !scrolled && !open;
+  const isTransparent = hasDarkHero && !pastHero && !open;
 
   const { data: meData } = useQuery({
     queryKey: ['auth-me', hasToken],
@@ -69,8 +75,8 @@ export function Header() {
         hasDarkHero ? 'fixed top-0 left-0 right-0' : 'sticky top-0'
       } z-50 w-full transition-colors duration-300 ${
         isTransparent
-          ? 'border-b border-transparent bg-gradient-to-b from-[#060e1e]/60 to-transparent'
-          : 'border-b border-[#E2E8F0]/70 bg-white/80 backdrop-blur-md'
+          ? 'border-b border-transparent bg-transparent backdrop-blur-sm'
+          : 'border-b border-transparent bg-transparent backdrop-blur-md'
       }`}
     >
       <div className="shell flex h-18 items-center justify-between gap-4">

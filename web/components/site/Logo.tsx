@@ -23,7 +23,7 @@ export function Logo({ className, dark = false, href = '/' }: LogoProps) {
         alt={SITE.name}
         width={260}
         height={76}
-        className="h-12 sm:h-14 w-auto object-contain"
+        className={cn('h-12 sm:h-14 w-auto object-contain', !dark && 'mix-blend-multiply')}
         priority
       />
     </Link>
