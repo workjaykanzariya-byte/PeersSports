@@ -15,15 +15,23 @@ export function Logo({ className, dark = false, href = '/' }: LogoProps) {
   return (
     <Link
       href={href}
-      className={cn('inline-flex items-center select-none transition-opacity', className)}
+      className={cn('relative inline-flex items-center select-none h-12 sm:h-14 aspect-[1200/320]', className)}
       aria-label={SITE.name}
     >
       <Image
-        src={dark ? '/images/logo.png' : '/images/logo-light.png'}
+        src="/images/logo.png"
         alt={SITE.name}
-        width={260}
-        height={76}
-        className="h-12 sm:h-14 w-auto object-contain"
+        fill
+        sizes="260px"
+        className={cn('object-contain object-left transition-opacity duration-300', dark ? 'opacity-100' : 'opacity-0')}
+        priority
+      />
+      <Image
+        src="/images/logo-light.png"
+        alt={SITE.name}
+        fill
+        sizes="260px"
+        className={cn('object-contain object-left transition-opacity duration-300', dark ? 'opacity-0' : 'opacity-100')}
         priority
       />
     </Link>
