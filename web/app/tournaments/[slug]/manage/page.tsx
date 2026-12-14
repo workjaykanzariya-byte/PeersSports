@@ -1,16 +1,16 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, Download, Copy, Smartphone, Trash2 } from 'lucide-react';
+import { CheckCircle2, Download, Copy, Smartphone, Trash2, Users } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { RequireAuth } from '@/components/site/RequireAuth';
 import { ErrorRetry } from '@/components/ui/StateViews';
 
 const SECTIONS = [
   'Registration',
-  'Registration settings',
   'Categories',
   'Teams',
   'Check-in',
@@ -18,18 +18,37 @@ const SECTIONS = [
   'Matches',
   'Schedule',
   'Areas',
+  'Overlay',
+  'Auction',
 ] as const;
 
-export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = use(params);
+type AuctionTab = 'Setup & Run' | 'Config' | 'Teams & Purse' | 'Players' | 'Conductors';
+
+function OrganiserDeskInner({ slug }: { slug: string }) {
   const [section, setSection] = useState<(typeof SECTIONS)[number]>('Registration');
+  const [regSubTab, setRegSubTab] = useState<'inbox' | 'settings' | 'emails'>('inbox');
   const [regFilter, setRegFilter] = useState('all');
+  const [expandedSquadId, setExpandedSquadId] = useState<number | null>(null);
+  const [editingRegId, setEditingRegId] = useState<number | null>(null);
+  const [editRegName, setEditRegName] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
 
-  // Forms state
+  // Registration settings & email states
   const [passName, setPassName] = useState('Team Pass');
   const [passType, setPassType] = useState('team');
+  const [passEnabled, setPassEnabled] = useState(true);
+  const [passCapacity, setPassCapacity] = useState('');
+  const [passFeeText, setPassFeeText] = useState('');
+  const [passFood, setPassFood] = useState(false);
   const [passFee, setPassFee] = useState(0);
+
+  const [autoApprove, setAutoApprove] = useState(false);
+  const [emailOnSubmit, setEmailOnSubmit] = useState(true);
+  const [qrOnApproval, setQrOnApproval] = useState(true);
+  const [emailOnRejection, setEmailOnRejection] = useState(true);
+  const [approvalNote, setApprovalNote] = useState('');
+
+  // Categories & Teams
   const [catName, setCatName] = useState('');
   const [catType, setCatType] = useState('team');
   const [catFee, setCatFee] = useState(500);
@@ -38,14 +57,47 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
   const [teamName, setTeamName] = useState('');
   const [teamCode, setTeamCode] = useState('');
   const [teamClub, setTeamClub] = useState('');
+  const [teamSquadText, setTeamSquadText] = useState('');
+
+  // Check-in, Draws, Schedule, Areas
   const [checkCode, setCheckCode] = useState('');
   const [checkSearch, setCheckSearch] = useState('');
   const [drawFormat, setDrawFormat] = useState('knockout');
+  const [venueInput, setVenueInput] = useState('');
   const [matchLength, setMatchLength] = useState(45);
   const [parallel, setParallel] = useState(2);
   const [schedulePreview, setSchedulePreview] = useState<any[] | null>(null);
   const [courtName, setCourtName] = useState('');
   const [dragMatchId, setDragMatchId] = useState<number | null>(null);
+
+  // Overlay settings
+  const [ovSource, setOvSource] = useState('score_ticker');
+  const [ovStyle, setOvStyle] = useState('classic_bar');
+  const [ovPrimary, setOvPrimary] = useState('#1D4ED8');
+  const [ovSecondary, setOvSecondary] = useState('#0F172A');
+  const [ovAccent, setOvAccent] = useState('#E11D48');
+  const [ovText, setOvText] = useState('#FFFFFF');
+  const [ovScore, setOvScore] = useState('#38BDF8');
+  const [ovPos, setOvPos] = useState('bottom');
+  const [ovDelay, setOvDelay] = useState(0);
+  const [ovSponsors, setOvSponsors] = useState('');
+  const [ovSplash, setOvSplash] = useState(false);
+  const [ovTLogo, setOvTLogo] = useState(true);
+  const [ovTeamLogos, setOvTeamLogos] = useState(true);
+  const [ovCommentary, setOvCommentary] = useState(false);
+  const [ovLiveBadge, setOvLiveBadge] = useState(true);
+  const [ovPowered, setOvPowered] = useState(true);
+  const [ovIntro, setOvIntro] = useState(false);
+
+  // Auction tab
+  const [auctionTab, setAuctionTab] = useState<AuctionTab>('Setup & Run');
+  const [aucTeamName, setAucTeamName] = useState('');
+  const [aucTeamCode, setAucTeamCode] = useState('');
+  const [aucTeamPurse, setAucTeamPurse] = useState(1000000);
+  const [aucPlayerName, setAucPlayerName] = useState('');
+  const [aucPlayerRole, setAucPlayerRole] = useState('All-Rounder');
+  const [aucPlayerBase, setAucPlayerBase] = useState(10000);
+  const [conductorEmail, setConductorEmail] = useState('');
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['manage-desk', slug],
@@ -53,16 +105,41 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
     retry: false,
   });
 
+  useEffect(() => {
+    if (data?.tournament) {
+      setVenueInput(data.tournament.venue || '');
+      setAutoApprove(Boolean(data.tournament.auto_approve));
+      setEmailOnSubmit(data.tournament.email_on_submit ?? true);
+      setQrOnApproval(data.tournament.qr_pass_on_approval ?? true);
+      setEmailOnRejection(data.tournament.email_on_rejection ?? true);
+      setApprovalNote(data.tournament.approval_note || '');
+    }
+    if (data?.overlay) {
+      const o = data.overlay;
+      setOvSource(o.source || 'score_ticker');
+      setOvStyle(o.cricket_style || 'classic_bar');
+      setOvPrimary(o.primary_color || '#1D4ED8');
+      setOvSecondary(o.secondary_color || '#0F172A');
+      setOvAccent(o.accent_color || '#E11D48');
+      setOvText(o.text_color || '#FFFFFF');
+      setOvScore(o.score_color || '#38BDF8');
+      setOvPos(o.position || 'bottom');
+      setOvDelay(o.stream_delay_seconds || 0);
+      setOvSplash(Boolean(o.cricket_splash));
+      setOvTLogo(Boolean(o.show_tournament_logo ?? true));
+      setOvTeamLogos(Boolean(o.show_team_logos ?? true));
+      setOvCommentary(Boolean(o.show_commentary));
+      setOvLiveBadge(Boolean(o.show_live_badge ?? true));
+      setOvPowered(Boolean(o.show_powered_by ?? true));
+      setOvIntro(Boolean(o.show_player_intro));
+    }
+  }, [data]);
+
   if (isLoading) return <div className="shell py-12"><div className="h-72 animate-pulse rounded-2xl bg-slate-100" /></div>;
   if (isError || !data?.tournament) {
     return (
       <div className="shell max-w-xl py-16 space-y-4">
         <ErrorRetry message="Sign in as tournament staff (Owner/Admin/Moderator/Scorer) to access Organiser Desk." onRetry={() => refetch()} />
-        <div className="text-center">
-          <GalaxyButton href={`/sign-in?redirect=${encodeURIComponent(`/tournaments/${slug}/manage`)}`} variant="gradient" size="sm">
-            Sign in
-          </GalaxyButton>
-        </div>
       </div>
     );
   }
@@ -93,15 +170,18 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
   function copyTsv() {
     const rows = filteredRegs.map((r) => `${r.participant_name}\t${r.email}\t${r.phone}\t${r.status}\t${r.pass_code || ''}`).join('\n');
     navigator.clipboard?.writeText(rows);
-    setMsg('Copied table rows for spreadsheets!');
+    setMsg('Copied table rows for Google Sheets / Excel!');
   }
 
   const checklist = [
     { label: 'Categories configured', done: (t.categories?.length ?? 0) > 0 },
-    { label: 'Teams or entries added', done: (data.teams?.length ?? 0) > 0 || regs.some((r) => r.status === 'confirmed') },
+    { label: 'Teams added', done: (data.teams?.length ?? 0) > 0 || regs.some((r) => r.status === 'confirmed') },
     { label: 'Draws generated', done: (t.fixtures?.length ?? 0) > 0 },
     { label: 'Schedule & courts set', done: Boolean(data.schedule) || (data.courts?.length ?? 0) > 0 },
   ];
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const courtsList = data.courts?.length ? data.courts : [{ id: 0, name: 'Court 1' }, { id: 1, name: 'Court 2' }];
 
   return (
     <div className="bg-[#F8FAFC] min-h-screen py-8 px-4">
@@ -113,11 +193,9 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
             </Link>
             <h1 className="mt-1 text-2xl font-semibold text-[#0F172A]">Organiser Desk · {t.title}</h1>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href={`/tournaments/${slug}/overlay-settings`} className="rounded-full border border-[#DDE3EE] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] hover:border-[#1D4ED8]">
-              Overlay Settings
-            </Link>
-          </div>
+          <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] bg-white px-4 py-2 text-xs font-semibold text-[#0F172A] hover:border-[#1D4ED8]">
+            Edit Public Listing
+          </Link>
         </div>
 
         <div className="rounded-2xl border border-[#1D4ED8]/20 bg-blue-50 p-4 flex items-center gap-3 text-xs text-[#0F172A]">
@@ -155,7 +233,7 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          {/* Desktop sidebar */}
+          {/* Desktop sidebar (10 sections) */}
           <aside className="hidden lg:block lg:col-span-3 space-y-1.5">
             {SECTIONS.map((s) => (
               <button
@@ -173,115 +251,255 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
 
           <div className="lg:col-span-9 rounded-2xl border border-[#DDE3EE] bg-white p-6 shadow-sm space-y-5">
             {section === 'Registration' && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap gap-2">
-                    {[
-                      { k: 'all', l: 'All' },
-                      { k: 'pending', l: 'Pending' },
-                      { k: 'submitted', l: 'Payment submitted' },
-                      { k: 'confirmed', l: 'Confirmed' },
-                    ].map((f) => (
-                      <button
-                        key={f.k}
-                        type="button"
-                        onClick={() => setRegFilter(f.k)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                          regFilter === f.k ? 'bg-[#1D4ED8] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
-                        }`}
-                      >
-                        {f.l}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1.5 text-xs font-semibold">
-                      <Download className="h-3.5 w-3.5" /> CSV
+              <div className="space-y-5">
+                <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
+                  {[
+                    { k: 'inbox', l: 'Inbox' },
+                    { k: 'settings', l: 'Registration Settings' },
+                    { k: 'emails', l: 'Emails & Approval' },
+                  ].map((st) => (
+                    <button
+                      key={st.k}
+                      type="button"
+                      onClick={() => setRegSubTab(st.k as any)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                        regSubTab === st.k ? 'bg-[#0F172A] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                      }`}
+                    >
+                      {st.l}
                     </button>
-                    <button type="button" onClick={copyTsv} className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1.5 text-xs font-semibold">
-                      <Copy className="h-3.5 w-3.5" /> Copy
-                    </button>
-                  </div>
+                  ))}
                 </div>
 
-                <div className="divide-y divide-[#E2E8F0]">
-                  {filteredRegs.map((r) => (
-                    <div key={r.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
-                      <div>
-                        <div className="font-semibold text-[#0F172A]">{r.participant_name} {r.team_name ? `(${r.team_name})` : ''}</div>
-                        <div className="text-xs text-[#64748B]">{r.email} · {r.phone} · {r.payment_status}</div>
-                        {r.payment_proof_url && (
-                          <a href={r.payment_proof_url} target="_blank" rel="noopener noreferrer" className="text-xs text-[#1D4ED8] underline">
-                            View payment proof
-                          </a>
-                        )}
+                {regSubTab === 'inbox' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          { k: 'all', l: 'All' },
+                          { k: 'pending', l: 'Pending' },
+                          { k: 'submitted', l: 'Payment submitted' },
+                          { k: 'confirmed', l: 'Confirmed' },
+                        ].map((f) => (
+                          <button
+                            key={f.k}
+                            type="button"
+                            onClick={() => setRegFilter(f.k)}
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                              regFilter === f.k ? 'bg-[#1D4ED8] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                            }`}
+                          >
+                            {f.l}
+                          </button>
+                        ))}
                       </div>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={exportCsv} className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1.5 text-xs font-semibold">
+                          <Download className="h-3.5 w-3.5" /> CSV
+                        </button>
+                        <button type="button" onClick={copyTsv} className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1.5 text-xs font-semibold">
+                          <Copy className="h-3.5 w-3.5" /> Copy for Sheets
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="divide-y divide-[#E2E8F0]">
+                      {filteredRegs.map((r) => (
+                        <div key={r.id} className="py-3 space-y-2 text-sm">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div>
+                              <div className="font-semibold text-[#0F172A]">
+                                {r.participant_name} {r.team_name ? `(${r.team_name})` : ''}
+                              </div>
+                              <div className="text-xs text-[#64748B]">
+                                {r.email} · {r.phone} · {r.status} · {r.payment_status}
+                              </div>
+                              {r.payment_proof_url && (
+                                <a href={r.payment_proof_url} target="_blank" rel="noopener noreferrer" className="text-xs text-[#1D4ED8] underline">
+                                  View payment proof
+                                </a>
+                              )}
+                            </div>
+                            <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedSquadId(expandedSquadId === r.id ? null : r.id)}
+                                className="inline-flex items-center gap-1 rounded-full border border-[#DDE3EE] px-3 py-1"
+                              >
+                                <Users className="h-3 w-3" /> Squad
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingRegId(r.id);
+                                  setEditRegName(r.team_name || r.participant_name);
+                                }}
+                                className="rounded-full border border-[#DDE3EE] px-3 py-1"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.post(`/tournaments/${slug}/manage/registrations/${r.id}`, { action: 'approve' });
+                                  refetch();
+                                }}
+                                className="rounded-full bg-emerald-600 px-3 py-1 text-white"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.post(`/tournaments/${slug}/manage/registrations/${r.id}`, { action: 'reject' });
+                                  refetch();
+                                }}
+                                className="rounded-full border border-rose-200 px-3 py-1 text-[#E11D48]"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+
+                          {expandedSquadId === r.id && (
+                            <div className="rounded-xl bg-[#F8FAFC] p-3 text-xs text-[#64748B]">
+                              <strong>Squad:</strong>{' '}
+                              {Array.isArray(r.roster) && r.roster.length > 0 ? r.roster.join(', ') : 'No squad members listed.'}
+                            </div>
+                          )}
+
+                          {editingRegId === r.id && (
+                            <div className="flex gap-2 items-center">
+                              <input
+                                value={editRegName}
+                                onChange={(e) => setEditRegName(e.target.value)}
+                                className="h-9 rounded-lg border border-[#8190A7] px-2.5 text-xs"
+                              />
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await api.patch(`/tournaments/${slug}/manage/registrations/${r.id}`, {
+                                    participant_name: editRegName,
+                                  });
+                                  setEditingRegId(null);
+                                  refetch();
+                                }}
+                                className="rounded-full bg-[#0F172A] px-3 py-1 text-xs font-semibold text-white"
+                              >
+                                Save
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {regSubTab === 'settings' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="text-base font-semibold">Pass Types (Team / Visitor / VIP)</h2>
                       <div className="flex gap-2">
                         <button
                           type="button"
                           onClick={async () => {
-                            await api.post(`/tournaments/${slug}/manage/registrations/${r.id}`, { action: 'approve' });
+                            await api.post(`/tournaments/${slug}/toggle-registrations`);
                             refetch();
                           }}
-                          className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
+                          className="rounded-full border border-[#DDE3EE] px-3 py-1.5 text-xs font-semibold text-[#1D4ED8]"
                         >
-                          Approve
+                          {t.accept_registrations ? 'Close Registration' : 'Open Registration'}
                         </button>
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            await api.post(`/tournaments/${slug}/manage/registrations/${r.id}`, { action: 'reject' });
-                            refetch();
-                          }}
-                          className="rounded-full border border-rose-200 px-3 py-1 text-xs font-semibold text-[#E11D48]"
-                        >
-                          Reject
-                        </button>
+                        <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] px-3 py-1.5 text-xs font-semibold">
+                          Edit Dates
+                        </Link>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {section === 'Registration settings' && (
-              <div className="space-y-4">
-                <h2 className="text-lg font-semibold">Pass Types (Team / Visitor / VIP)</h2>
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    await api.post(`/tournaments/${slug}/manage/pass-types`, { name: passName, type: passType, fee: Number(passFee) });
-                    setMsg('Pass type saved.');
-                    refetch();
-                  }}
-                  className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
-                >
-                  <div>
-                    <label className="block text-xs font-semibold">Pass Name <span className="text-[#E11D48]">*</span></label>
-                    <input required value={passName} onChange={(e) => setPassName(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        await api.post(`/tournaments/${slug}/manage/pass-types`, {
+                          name: passName,
+                          type: passType,
+                          enabled: passEnabled,
+                          capacity: passCapacity ? Number(passCapacity) : null,
+                          fee: Number(passFee),
+                          fee_text: passFeeText || null,
+                          includes_food: passFood,
+                        });
+                        setMsg('Pass type saved.');
+                        refetch();
+                      }}
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                    >
+                      <div>
+                        <label className="block text-xs font-semibold">Label <span className="text-[#E11D48]">*</span></label>
+                        <input required value={passName} onChange={(e) => setPassName(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold">Type</label>
+                        <select value={passType} onChange={(e) => setPassType(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
+                          <option value="team">Team</option>
+                          <option value="visitor">Visitor</option>
+                          <option value="vip">VIP</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold">Capacity</label>
+                        <input type="number" min={1} value={passCapacity} onChange={(e) => setPassCapacity(e.target.value)} placeholder="Unlimited" className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold">Fee (INR)</label>
+                        <input type="number" min={0} value={passFee} onChange={(e) => setPassFee(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold">Fee Text</label>
+                        <input value={passFeeText} onChange={(e) => setPassFeeText(e.target.value)} placeholder="e.g. Early bird" className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                      </div>
+                      <div className="flex items-center gap-4 pt-5 text-xs">
+                        <label className="flex items-center gap-1.5">
+                          <input type="checkbox" checked={passEnabled} onChange={(e) => setPassEnabled(e.target.checked)} /> Enabled
+                        </label>
+                        <label className="flex items-center gap-1.5">
+                          <input type="checkbox" checked={passFood} onChange={(e) => setPassFood(e.target.checked)} /> Includes food
+                        </label>
+                      </div>
+                      <div className="sm:col-span-3">
+                        <GalaxyButton type="submit" variant="gradient" size="sm">Save Pass Type</GalaxyButton>
+                      </div>
+                    </form>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold">Type</label>
-                    <select value={passType} onChange={(e) => setPassType(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
-                      <option value="team">Team</option>
-                      <option value="visitor">Visitor</option>
-                      <option value="vip">VIP</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold">Fee (INR)</label>
-                    <input type="number" min={0} value={passFee} onChange={(e) => setPassFee(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
-                  </div>
-                  <GalaxyButton type="submit" variant="gradient" size="sm">Add Pass</GalaxyButton>
-                </form>
-                <div className="divide-y divide-[#E2E8F0] text-sm">
-                  {(data.pass_types ?? []).map((p: any) => (
-                    <div key={p.id} className="py-2 flex justify-between">
-                      <span>{p.name} ({p.type})</span>
-                      <span className="font-semibold">₹{p.fee}</span>
+                )}
+
+                {regSubTab === 'emails' && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await api.patch(`/tournaments/${slug}/manage/email-settings`, {
+                        auto_approve: autoApprove,
+                        email_on_submit: emailOnSubmit,
+                        qr_pass_on_approval: qrOnApproval,
+                        email_on_rejection: emailOnRejection,
+                        approval_note: approvalNote,
+                      });
+                      setMsg('Email & approval settings saved.');
+                      refetch();
+                    }}
+                    className="space-y-3 text-sm"
+                  >
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} /> Auto-approve new registrations</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={emailOnSubmit} onChange={(e) => setEmailOnSubmit(e.target.checked)} /> Send confirmation email on submit</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={qrOnApproval} onChange={(e) => setQrOnApproval(e.target.checked)} /> Include QR pass on approval</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={emailOnRejection} onChange={(e) => setEmailOnRejection(e.target.checked)} /> Send email on rejection</label>
+                    <div>
+                      <label className="block text-xs font-semibold">Note on Approval Email</label>
+                      <textarea rows={3} value={approvalNote} onChange={(e) => setApprovalNote(e.target.value)} className="mt-1 w-full rounded-xl border border-[#8190A7] p-3 text-sm" />
                     </div>
-                  ))}
-                </div>
+                    <GalaxyButton type="submit" variant="gradient" size="sm">Save Email Settings</GalaxyButton>
+                  </form>
+                )}
               </div>
             )}
 
@@ -319,14 +537,7 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                   {(t.categories ?? []).map((c: any) => (
                     <div key={c.id} className="py-2.5 flex items-center justify-between">
                       <span>{c.name} ({c.entry_type} · ₹{c.entry_fee})</span>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await api.del(`/tournaments/${slug}/manage/categories/${c.id}`);
-                          refetch();
-                        }}
-                        className="text-[#E11D48]"
-                      >
+                      <button type="button" onClick={async () => { await api.del(`/tournaments/${slug}/manage/categories/${c.id}`); refetch(); }} className="text-[#E11D48]">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -338,35 +549,51 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
             {section === 'Teams' && (
               <div className="space-y-5">
                 <h2 className="text-lg font-semibold">Groups &amp; Teams</h2>
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    await api.post(`/tournaments/${slug}/manage/groups`, { name: groupName, qualifiers_count: Number(qualifiers) });
-                    refetch();
-                  }}
-                  className="flex flex-wrap gap-3 items-end"
-                >
-                  <div>
-                    <label className="block text-xs font-semibold">Group Name</label>
-                    <input value={groupName} onChange={(e) => setGroupName(e.target.value)} className="mt-1 h-11 rounded-xl border border-[#8190A7] px-3 text-sm" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold">Qualifiers</label>
-                    <input type="number" min={1} value={qualifiers} onChange={(e) => setQualifiers(Number(e.target.value))} className="mt-1 h-11 w-24 rounded-xl border border-[#8190A7] px-3 text-sm" />
-                  </div>
-                  <GalaxyButton type="submit" variant="white-gradient" size="sm">Add Group</GalaxyButton>
-                </form>
+                <div className="flex flex-wrap gap-3 items-end">
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      await api.post(`/tournaments/${slug}/manage/groups`, { name: groupName, qualifiers_count: Number(qualifiers) });
+                      refetch();
+                    }}
+                    className="flex flex-wrap gap-3 items-end"
+                  >
+                    <div>
+                      <label className="block text-xs font-semibold">Group Name</label>
+                      <input value={groupName} onChange={(e) => setGroupName(e.target.value)} className="mt-1 h-11 rounded-xl border border-[#8190A7] px-3 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold">Qualifiers</label>
+                      <input type="number" min={1} value={qualifiers} onChange={(e) => setQualifiers(Number(e.target.value))} className="mt-1 h-11 w-24 rounded-xl border border-[#8190A7] px-3 text-sm" />
+                    </div>
+                    <GalaxyButton type="submit" variant="white-gradient" size="sm">Add Group</GalaxyButton>
+                  </form>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await api.post(`/tournaments/${slug}/manage/teams/assign-evenly`);
+                      setMsg('Assigned remaining teams evenly across groups!');
+                      refetch();
+                    }}
+                    className="h-10 rounded-full border border-[#DDE3EE] px-4 text-xs font-semibold text-[#1D4ED8]"
+                  >
+                    Assign remaining evenly
+                  </button>
+                </div>
 
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    await api.post(`/tournaments/${slug}/manage/teams`, { name: teamName, short_code: teamCode, city_or_club: teamClub });
-                    setTeamName('');
-                    setTeamCode('');
-                    setTeamClub('');
+                    await api.post(`/tournaments/${slug}/manage/teams`, {
+                      name: teamName,
+                      short_code: teamCode,
+                      city_or_club: teamClub,
+                      members: teamSquadText.split(',').map((s) => s.trim()).filter(Boolean),
+                    });
+                    setTeamName(''); setTeamCode(''); setTeamClub(''); setTeamSquadText('');
                     refetch();
                   }}
-                  className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-2"
                 >
                   <div>
                     <label className="block text-xs font-semibold">Team Name <span className="text-[#E11D48]">*</span></label>
@@ -380,14 +607,26 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                     <label className="block text-xs font-semibold">City / Club</label>
                     <input value={teamClub} onChange={(e) => setTeamClub(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
                   </div>
-                  <GalaxyButton type="submit" variant="gradient" size="sm">Add Team</GalaxyButton>
+                  <div>
+                    <label className="block text-xs font-semibold">Squad Members (comma separated)</label>
+                    <input value={teamSquadText} onChange={(e) => setTeamSquadText(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <GalaxyButton type="submit" variant="gradient" size="sm">Add Team</GalaxyButton>
+                  </div>
                 </form>
 
                 <div className="divide-y divide-[#E2E8F0] text-sm">
                   {(data.teams ?? []).map((tm: any) => (
-                    <div key={tm.id} className="py-2 flex justify-between">
+                    <div key={tm.id} className="py-2 flex items-center justify-between gap-3">
                       <span className="font-medium">{tm.name} ({tm.short_code})</span>
-                      <span className="text-xs text-[#64748B]">{tm.city_or_club || '—'}</span>
+                      <button
+                        type="button"
+                        onClick={async () => { await api.del(`/tournaments/${slug}/manage/teams/${tm.id}`); refetch(); }}
+                        className="text-[#E11D48]"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -417,13 +656,7 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                   </div>
                   <GalaxyButton type="submit" variant="gradient" size="sm">Check In</GalaxyButton>
                 </form>
-
-                <input
-                  value={checkSearch}
-                  onChange={(e) => setCheckSearch(e.target.value)}
-                  placeholder="Search confirmed entries by name, email, or phone..."
-                  className="h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm"
-                />
+                <input value={checkSearch} onChange={(e) => setCheckSearch(e.target.value)} placeholder="Search confirmed entries..." className="h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
                 <div className="divide-y divide-[#E2E8F0] text-sm">
                   {regs
                     .filter((r) => r.status === 'confirmed')
@@ -434,18 +667,9 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                           <div className="font-semibold">{r.participant_name}</div>
                           <div className="text-xs text-[#64748B]">Pass: {r.pass_code || '—'}</div>
                         </div>
-                        <div className="flex items-center gap-3">
-                          {r.pass_code && (
-                            <img
-                              src={`https://api.qrserver.com/v1/create-qr-code/?size=60x60&data=${encodeURIComponent(r.pass_code)}`}
-                              alt="QR Pass"
-                              className="h-10 w-10 rounded border"
-                            />
-                          )}
-                          <span className={`text-xs font-semibold ${r.checked_in_at ? 'text-emerald-600' : 'text-[#64748B]'}`}>
-                            {r.checked_in_at ? 'Checked In' : 'Not Checked In'}
-                          </span>
-                        </div>
+                        <span className={`text-xs font-semibold ${r.checked_in_at ? 'text-emerald-600' : 'text-[#64748B]'}`}>
+                          {r.checked_in_at ? 'Checked In' : 'Not Checked In'}
+                        </span>
                       </div>
                     ))}
                 </div>
@@ -454,7 +678,7 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
 
             {section === 'Draws' && (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold">Generate Draws</h2>
+                <h2 className="text-lg font-semibold">Generate Draws (Minimum 2 Teams)</h2>
                 <div className="flex flex-wrap gap-3 items-end">
                   <div>
                     <label className="block text-xs font-semibold">Draw Format</label>
@@ -495,20 +719,18 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                       <div className="text-xs font-semibold text-[#1D4ED8]">{m.round_name} · #{m.match_number}</div>
                       <div className="font-semibold">{m.participant_a_name} vs {m.participant_b_name}</div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <input
-                        defaultValue={m.court_name || 'Court 1'}
-                        onBlur={async (e) => {
-                          await api.patch(`/tournaments/${slug}/manage/matches/${m.id}`, {
-                            court_name: e.target.value,
-                            participant_a_name: m.participant_a_name,
-                            participant_b_name: m.participant_b_name,
-                          });
-                          refetch();
-                        }}
-                        className="h-9 w-28 rounded-lg border border-[#8190A7] px-2 text-xs"
-                      />
-                    </div>
+                    <input
+                      defaultValue={m.court_name || 'Court 1'}
+                      onBlur={async (e) => {
+                        await api.patch(`/tournaments/${slug}/manage/matches/${m.id}`, {
+                          court_name: e.target.value,
+                          participant_a_name: m.participant_a_name,
+                          participant_b_name: m.participant_b_name,
+                        });
+                        refetch();
+                      }}
+                      className="h-9 w-28 rounded-lg border border-[#8190A7] px-2 text-xs"
+                    />
                   </div>
                 ))}
               </div>
@@ -516,7 +738,11 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
 
             {section === 'Schedule' && (
               <div className="space-y-4">
-                <h2 className="text-lg font-semibold">Schedule Builder (Clash-Checked)</h2>
+                <h2 className="text-lg font-semibold">Venue, Courts &amp; Schedule Builder</h2>
+                <div>
+                  <label className="block text-xs font-semibold">Tournament Venue</label>
+                  <input value={venueInput} onChange={(e) => setVenueInput(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold">Match Length (minutes)</label>
@@ -533,6 +759,7 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                     size="sm"
                     onClick={async () => {
                       const res = await api.post<{ preview: any[] }>(`/tournaments/${slug}/manage/schedule`, {
+                        venue: venueInput,
                         match_length_minutes: Number(matchLength),
                         parallel_matches: Number(parallel),
                         apply: false,
@@ -547,11 +774,12 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                     size="sm"
                     onClick={async () => {
                       await api.post(`/tournaments/${slug}/manage/schedule`, {
+                        venue: venueInput,
                         match_length_minutes: Number(matchLength),
                         parallel_matches: Number(parallel),
                         apply: true,
                       });
-                      setMsg('Schedule applied!');
+                      setMsg('Venue & schedule applied!');
                       refetch();
                     }}
                   >
@@ -591,7 +819,7 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                 </form>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {(data.courts?.length ? data.courts : [{ id: 0, name: 'Court 1' }, { id: 1, name: 'Court 2' }]).map((c: any) => (
+                  {courtsList.map((c: any) => (
                     <div
                       key={c.id}
                       onDragOver={(e) => e.preventDefault()}
@@ -627,9 +855,313 @@ export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: 
                 </div>
               </div>
             )}
+
+            {section === 'Overlay' && (
+              <div className="space-y-5">
+                <h2 className="text-lg font-semibold">OBS Broadcast Overlay Settings</h2>
+
+                {/* Live Preview */}
+                <div className="rounded-xl p-4 text-white" style={{ backgroundColor: ovSecondary, border: `2px solid ${ovPrimary}` }}>
+                  <div className="flex justify-between text-[11px] font-semibold uppercase" style={{ color: ovText }}>
+                    <span>{ovTLogo ? t.title : 'Match'}</span>
+                    {ovLiveBadge && <span className="rounded px-2 py-0.5" style={{ backgroundColor: ovAccent }}>LIVE</span>}
+                  </div>
+                  <div className="mt-2 flex justify-between font-semibold" style={{ color: ovScore }}>
+                    <span>Team A vs Team B</span>
+                    <span>142 / 3 (16.4)</span>
+                  </div>
+                  {ovPowered && <div className="mt-2 text-[10px] opacity-75">Powered by Peers Sports</div>}
+                </div>
+
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await api.patch(`/tournaments/${slug}/overlay`, {
+                      source: ovSource,
+                      cricket_style: ovStyle,
+                      primary_color: ovPrimary,
+                      secondary_color: ovSecondary,
+                      accent_color: ovAccent,
+                      text_color: ovText,
+                      score_color: ovScore,
+                      position: ovPos,
+                      stream_delay_seconds: Number(ovDelay),
+                      sponsors: ovSponsors.split(',').map((s) => s.trim()).filter(Boolean),
+                      cricket_splash: ovSplash,
+                      show_tournament_logo: ovTLogo,
+                      show_team_logos: ovTeamLogos,
+                      show_commentary: ovCommentary,
+                      show_live_badge: ovLiveBadge,
+                      show_powered_by: ovPowered,
+                      show_player_intro: ovIntro,
+                    });
+                    setMsg('Overlay settings saved!');
+                  }}
+                  className="space-y-4"
+                >
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div>
+                      <label className="block text-xs font-semibold">Source</label>
+                      <select value={ovSource} onChange={(e) => setOvSource(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
+                        <option value="score_ticker">Score ticker</option>
+                        <option value="standings">Standings</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold">Scorecard Style</label>
+                      <select value={ovStyle} onChange={(e) => setOvStyle(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
+                        <option value="classic_bar">Classic bar</option>
+                        <option value="broadcast_bar">Broadcast bar</option>
+                        <option value="maroon_tv">Maroon TV</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold">Position</label>
+                      <select value={ovPos} onChange={(e) => setOvPos(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
+                        <option value="bottom">Bottom</option>
+                        <option value="top">Top</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    <div><label className="block text-xs font-semibold">Primary</label><input type="color" value={ovPrimary} onChange={(e) => setOvPrimary(e.target.value)} className="mt-1 h-10 w-full rounded border" /></div>
+                    <div><label className="block text-xs font-semibold">Secondary</label><input type="color" value={ovSecondary} onChange={(e) => setOvSecondary(e.target.value)} className="mt-1 h-10 w-full rounded border" /></div>
+                    <div><label className="block text-xs font-semibold">Accent</label><input type="color" value={ovAccent} onChange={(e) => setOvAccent(e.target.value)} className="mt-1 h-10 w-full rounded border" /></div>
+                    <div><label className="block text-xs font-semibold">Text</label><input type="color" value={ovText} onChange={(e) => setOvText(e.target.value)} className="mt-1 h-10 w-full rounded border" /></div>
+                    <div><label className="block text-xs font-semibold">Score</label><input type="color" value={ovScore} onChange={(e) => setOvScore(e.target.value)} className="mt-1 h-10 w-full rounded border" /></div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-semibold">Stream Delay (seconds)</label>
+                      <input type="number" min={0} value={ovDelay} onChange={(e) => setOvDelay(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold">Sponsors (comma separated)</label>
+                      <input value={ovSponsors} onChange={(e) => setOvSponsors(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={ovSplash} onChange={(e) => setOvSplash(e.target.checked)} /> Cricket splash</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={ovTLogo} onChange={(e) => setOvTLogo(e.target.checked)} /> Tournament logo</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={ovTeamLogos} onChange={(e) => setOvTeamLogos(e.target.checked)} /> Team logos</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={ovCommentary} onChange={(e) => setOvCommentary(e.target.checked)} /> Commentary</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={ovLiveBadge} onChange={(e) => setOvLiveBadge(e.target.checked)} /> Live / delay badge</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={ovPowered} onChange={(e) => setOvPowered(e.target.checked)} /> Powered-by line</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={ovIntro} onChange={(e) => setOvIntro(e.target.checked)} /> Player intro cards</label>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <GalaxyButton type="submit" variant="gradient" size="sm">Save Overlay</GalaxyButton>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(`${origin}/overlays/tournament/${slug}`);
+                        setMsg('Copied tournament overlay URL!');
+                      }}
+                      className="rounded-full border border-[#DDE3EE] px-4 py-2 text-xs font-semibold"
+                    >
+                      Copy Tournament URL
+                    </button>
+                    <Link href={`/overlays/tournament/${slug}`} target="_blank" className="rounded-full bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white">
+                      Open Preview
+                    </Link>
+                  </div>
+                </form>
+
+                <div className="space-y-2 border-t border-[#E2E8F0] pt-4 text-xs">
+                  <div className="font-semibold text-[#0F172A]">Per-Court OBS URLs</div>
+                  {courtsList.map((c: any) => {
+                    const url = `${origin}/overlays/court/${encodeURIComponent(c.name)}`;
+                    return (
+                      <div key={c.id} className="flex items-center justify-between rounded-lg bg-[#F8FAFC] px-3 py-2">
+                        <span className="truncate">{c.name}: {url}</span>
+                        <button type="button" onClick={() => navigator.clipboard?.writeText(url)} className="font-semibold text-[#1D4ED8] ml-2">Copy</button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {section === 'Auction' && (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-semibold">Player Auction</h2>
+                  {!data.auction && (
+                    <GalaxyButton
+                      variant="gradient"
+                      size="sm"
+                      onClick={async () => {
+                        await api.post(`/tournaments/${slug}/manage/auction/enable`);
+                        setMsg('Auction enabled for this tournament!');
+                        refetch();
+                      }}
+                    >
+                      Enable Auction
+                    </GalaxyButton>
+                  )}
+                </div>
+
+                {data.auction && (
+                  <>
+                    <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
+                      {(['Setup & Run', 'Config', 'Teams & Purse', 'Players', 'Conductors'] as AuctionTab[]).map((at) => (
+                        <button
+                          key={at}
+                          type="button"
+                          onClick={() => setAuctionTab(at)}
+                          className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                            auctionTab === at ? 'bg-[#0F172A] text-white' : 'bg-[#F1F5F9] text-[#64748B]'
+                          }`}
+                        >
+                          {at}
+                        </button>
+                      ))}
+                    </div>
+
+                    {auctionTab === 'Setup & Run' && (
+                      <div className="space-y-3 text-sm">
+                        <p className="text-[#64748B]">Launch the live auctioneer &amp; team owner bidding room:</p>
+                        <GalaxyButton href={`/auctions/${data.auction.slug}`} variant="gradient" size="sm">
+                          Open Live Auction Desk →
+                        </GalaxyButton>
+                      </div>
+                    )}
+
+                    {auctionTab === 'Config' && (
+                      <div className="space-y-2 text-sm">
+                        <div><strong>Default Team Purse:</strong> ₹{data.auction.team_purse.toLocaleString('en-IN')}</div>
+                        <div><strong>Squad Size:</strong> {data.auction.min_squad_size} – {data.auction.max_squad_size}</div>
+                        <div><strong>Bid Timer:</strong> {data.auction.bid_timer_seconds}s</div>
+                      </div>
+                    )}
+
+                    {auctionTab === 'Teams & Purse' && (
+                      <div className="space-y-4">
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            await api.post(`/tournaments/${slug}/manage/auction/teams`, {
+                              name: aucTeamName,
+                              short_code: aucTeamCode,
+                              initial_purse: Number(aucTeamPurse),
+                            });
+                            setAucTeamName(''); setAucTeamCode('');
+                            refetch();
+                          }}
+                          className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
+                        >
+                          <div>
+                            <label className="block text-xs font-semibold">Team Name <span className="text-[#E11D48]">*</span></label>
+                            <input required value={aucTeamName} onChange={(e) => setAucTeamName(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Code <span className="text-[#E11D48]">*</span></label>
+                            <input required value={aucTeamCode} onChange={(e) => setAucTeamCode(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Purse</label>
+                            <input type="number" min={1000} value={aucTeamPurse} onChange={(e) => setAucTeamPurse(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                          </div>
+                          <GalaxyButton type="submit" variant="gradient" size="sm">Add Team</GalaxyButton>
+                        </form>
+                        <div className="divide-y divide-[#E2E8F0] text-sm">
+                          {(data.auction.teams ?? []).map((tm: any) => (
+                            <div key={tm.id} className="py-2 flex justify-between">
+                              <span>{tm.name} ({tm.short_code})</span>
+                              <span className="font-semibold text-[#1D4ED8]">₹{tm.remaining_purse.toLocaleString('en-IN')}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {auctionTab === 'Players' && (
+                      <div className="space-y-4">
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            await api.post(`/tournaments/${slug}/manage/auction/players`, {
+                              name: aucPlayerName,
+                              role: aucPlayerRole,
+                              base_price: Number(aucPlayerBase),
+                            });
+                            setAucPlayerName('');
+                            refetch();
+                          }}
+                          className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
+                        >
+                          <div>
+                            <label className="block text-xs font-semibold">Player Name <span className="text-[#E11D48]">*</span></label>
+                            <input required value={aucPlayerName} onChange={(e) => setAucPlayerName(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Role</label>
+                            <input required value={aucPlayerRole} onChange={(e) => setAucPlayerRole(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-semibold">Base Price</label>
+                            <input type="number" min={100} value={aucPlayerBase} onChange={(e) => setAucPlayerBase(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                          </div>
+                          <GalaxyButton type="submit" variant="gradient" size="sm">Add Player</GalaxyButton>
+                        </form>
+                        <div className="divide-y divide-[#E2E8F0] text-sm">
+                          {(data.auction.players ?? []).map((p: any) => (
+                            <div key={p.id} className="py-2 flex justify-between">
+                              <span>{p.name} ({p.role})</span>
+                              <span className="text-xs font-semibold uppercase text-[#64748B]">{p.status} · ₹{p.base_price}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {auctionTab === 'Conductors' && (
+                      <div className="space-y-4">
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            await api.post(`/tournaments/${slug}/manage/auction/conductors`, { email: conductorEmail });
+                            setConductorEmail('');
+                            refetch();
+                          }}
+                          className="flex gap-3 items-end"
+                        >
+                          <div className="flex-1">
+                            <label className="block text-xs font-semibold">Conductor Email <span className="text-[#E11D48]">*</span></label>
+                            <input required type="email" value={conductorEmail} onChange={(e) => setConductorEmail(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                          </div>
+                          <GalaxyButton type="submit" variant="gradient" size="sm">Add Conductor</GalaxyButton>
+                        </form>
+                        <div className="divide-y divide-[#E2E8F0] text-sm">
+                          {(data.conductors ?? []).map((c: any) => (
+                            <div key={c.id} className="py-2 flex justify-between">
+                              <span>{c.name} ({c.email})</span>
+                              <span className="text-xs uppercase text-[#1D4ED8]">{c.role}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function OrganiserDeskPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params);
+  return (
+    <RequireAuth>
+      <OrganiserDeskInner slug={slug} />
+    </RequireAuth>
   );
 }

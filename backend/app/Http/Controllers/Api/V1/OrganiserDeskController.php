@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Auction;
+use App\Models\AuctionPlayer;
+use App\Models\AuctionTeam;
 use App\Models\FixtureMatch;
 use App\Models\Registration;
 use App\Models\Tournament;
 use App\Models\TournamentCategory;
+use App\Models\User;
 use App\Services\OrganisationPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrganiserDeskController extends Controller
@@ -26,6 +31,15 @@ class OrganiserDeskController extends Controller
         $passTypes = DB::table('registration_pass_types')->where('tournament_id', $t->id)->get();
         $courts = DB::table('courts')->where('tournament_id', $t->id)->orderBy('sort_order')->get();
         $schedule = DB::table('schedule_settings')->where('tournament_id', $t->id)->first();
+        $overlay = DB::table('overlay_settings')->where('tournament_id', $t->id)->first();
+        $auction = Auction::where('tournament_id', $t->id)->with(['teams', 'players'])->first();
+        $conductors = $auction
+            ? DB::table('auction_conductors')
+                ->join('users', 'users.id', '=', 'auction_conductors.user_id')
+                ->where('auction_conductors.auction_id', $auction->id)
+                ->select('users.id', 'users.name', 'users.email', 'auction_conductors.role')
+                ->get()
+            : [];
 
         return response()->json([
             'tournament' => $t,
@@ -36,6 +50,9 @@ class OrganiserDeskController extends Controller
             'pass_types' => $passTypes,
             'courts' => $courts,
             'schedule' => $schedule,
+            'overlay' => $overlay,
+            'auction' => $auction,
+            'conductors' => $conductors,
         ]);
     }
 
@@ -56,6 +73,39 @@ class OrganiserDeskController extends Controller
         return response()->json(['data' => $reg->fresh()]);
     }
 
+    public function updateRegistration(Request $request, string $slug, int $regId): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'moderator');
+
+        $reg = Registration::where('tournament_id', $t->id)->findOrFail($regId);
+        $data = $request->validate([
+            'participant_name' => 'nullable|string|max:140',
+            'team_name' => 'nullable|string|max:140',
+            'status' => 'nullable|in:pending_payment,confirmed,cancelled',
+        ]);
+        $reg->update($data);
+
+        return response()->json(['data' => $reg->fresh()]);
+    }
+
+    public function saveEmailSettings(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+
+        $data = $request->validate([
+            'auto_approve' => 'boolean',
+            'email_on_submit' => 'boolean',
+            'qr_pass_on_approval' => 'boolean',
+            'email_on_rejection' => 'boolean',
+            'approval_note' => 'nullable|string|max:1000',
+        ]);
+        $t->update($data);
+
+        return response()->json(['data' => $t->fresh()]);
+    }
+
     public function savePassType(Request $request, string $slug): JsonResponse
     {
         $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
@@ -64,8 +114,13 @@ class OrganiserDeskController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:80',
             'type' => 'required|in:team,visitor,vip',
+            'enabled' => 'boolean',
             'capacity' => 'nullable|integer|min:1',
+            'opens_at' => 'nullable|date',
+            'closes_at' => 'nullable|date',
             'fee' => 'required|integer|min:0',
+            'fee_text' => 'nullable|string|max:100',
+            'includes_food' => 'boolean',
             'auto_approve' => 'boolean',
             'email_confirmation' => 'boolean',
         ]);
@@ -74,8 +129,13 @@ class OrganiserDeskController extends Controller
             'tournament_id' => $t->id,
             'name' => $data['name'],
             'type' => $data['type'],
+            'enabled' => $data['enabled'] ?? true,
             'capacity' => $data['capacity'] ?? null,
+            'opens_at' => $data['opens_at'] ?? null,
+            'closes_at' => $data['closes_at'] ?? null,
             'fee' => $data['fee'],
+            'fee_text' => $data['fee_text'] ?? null,
+            'includes_food' => $data['includes_food'] ?? false,
             'auto_approve' => $data['auto_approve'] ?? false,
             'email_confirmation' => $data['email_confirmation'] ?? true,
             'created_at' => now(),
@@ -171,6 +231,142 @@ class OrganiserDeskController extends Controller
         }
 
         return response()->json(['id' => $teamId], 201);
+    }
+
+    public function assignRemainingEvenly(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+
+        $groups = DB::table('tournament_groups')->where('tournament_id', $t->id)->pluck('id')->values();
+        if ($groups->isEmpty()) {
+            throw ValidationException::withMessages(['groups' => 'Create at least one group first.']);
+        }
+
+        $unassigned = DB::table('teams')->where('tournament_id', $t->id)->whereNull('group_id')->pluck('id');
+        foreach ($unassigned as $idx => $teamId) {
+            DB::table('teams')->where('id', $teamId)->update(['group_id' => $groups[$idx % $groups->count()]]);
+        }
+
+        return response()->json(['assigned' => $unassigned->count()]);
+    }
+
+    public function updateTeam(Request $request, string $slug, int $teamId): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+
+        $data = $request->validate([
+            'name' => 'required|string|max:140',
+            'group_id' => 'nullable|integer',
+        ]);
+        DB::table('teams')->where('tournament_id', $t->id)->where('id', $teamId)->update($data);
+
+        return response()->json(['message' => 'Team updated.']);
+    }
+
+    public function deleteTeam(Request $request, string $slug, int $teamId): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+        DB::table('teams')->where('tournament_id', $t->id)->where('id', $teamId)->delete();
+        return response()->json(['message' => 'Team removed.']);
+    }
+
+    public function enableAuction(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+
+        $auction = Auction::firstOrCreate(
+            ['tournament_id' => $t->id],
+            [
+                'organizer_id' => $request->user()->id,
+                'title' => "{$t->title} Player Auction",
+                'slug' => "{$t->slug}-auction-" . Str::lower(Str::random(4)),
+                'sport' => $t->sport,
+                'status' => 'upcoming',
+                'city' => $t->city,
+                'venue' => $t->venue,
+                'starts_at' => $t->start_date,
+                'team_purse' => 1000000,
+                'min_squad_size' => 5,
+                'max_squad_size' => 15,
+                'bid_timer_seconds' => 20,
+            ]
+        );
+
+        return response()->json(['data' => $auction->load(['teams', 'players'])], 201);
+    }
+
+    public function addAuctionTeam(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+        $auction = Auction::where('tournament_id', $t->id)->firstOrFail();
+
+        $data = $request->validate([
+            'name' => 'required|string|max:140',
+            'short_code' => 'required|string|max:10',
+            'color_hex' => 'nullable|string|max:20',
+            'initial_purse' => 'nullable|integer|min:1000',
+        ]);
+
+        $purse = $data['initial_purse'] ?? $auction->team_purse;
+        $team = AuctionTeam::create([
+            'auction_id' => $auction->id,
+            'name' => $data['name'],
+            'short_code' => strtoupper($data['short_code']),
+            'color_hex' => $data['color_hex'] ?? '#1D4ED8',
+            'initial_purse' => $purse,
+            'remaining_purse' => $purse,
+            'players_count' => 0,
+        ]);
+
+        return response()->json(['data' => $team], 201);
+    }
+
+    public function addAuctionPlayer(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+        $auction = Auction::where('tournament_id', $t->id)->firstOrFail();
+
+        $data = $request->validate([
+            'name' => 'required|string|max:140',
+            'role' => 'required|string|max:60',
+            'category_set' => 'nullable|string|max:40',
+            'base_price' => 'required|integer|min:100',
+        ]);
+
+        $player = AuctionPlayer::create([
+            'auction_id' => $auction->id,
+            'name' => $data['name'],
+            'role' => $data['role'],
+            'category_set' => $data['category_set'] ?? 'Set A',
+            'base_price' => $data['base_price'],
+            'status' => 'pending',
+            'approved' => true,
+        ]);
+
+        return response()->json(['data' => $player], 201);
+    }
+
+    public function addConductor(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+        $auction = Auction::where('tournament_id', $t->id)->firstOrFail();
+
+        $data = $request->validate(['email' => 'required|email']);
+        $user = User::where('email', $data['email'])->firstOrFail();
+
+        DB::table('auction_conductors')->updateOrInsert(
+            ['auction_id' => $auction->id, 'user_id' => $user->id],
+            ['role' => 'auctioneer', 'created_at' => now(), 'updated_at' => now()]
+        );
+
+        return response()->json(['message' => "{$user->name} added as auction conductor."], 201);
     }
 
     public function checkIn(Request $request, string $slug): JsonResponse
@@ -289,6 +485,9 @@ class OrganiserDeskController extends Controller
                 'created_at' => now(),
             ]
         );
+        if (! empty($data['venue'])) {
+            $t->update(['venue' => $data['venue']]);
+        }
 
         $courtList = ! empty($data['courts']) ? $data['courts'] : ['Court 1', 'Court 2'];
         $matches = FixtureMatch::where('tournament_id', $t->id)->orderBy('match_number')->get();

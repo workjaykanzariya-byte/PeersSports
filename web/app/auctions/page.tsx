@@ -56,11 +56,12 @@ export default function AuctionsPage() {
             onChange={(e) => setSport(e.target.value)}
             className="h-10 rounded-xl border border-[#8190A7] bg-white px-3 text-sm"
           >
-            <option value="">All Sports</option>
+            <option value="">All Auction Sports</option>
             <option value="cricket">Cricket</option>
-            <option value="badminton">Badminton</option>
             <option value="football">Football</option>
             <option value="kabaddi">Kabaddi</option>
+            <option value="volleyball">Volleyball</option>
+            <option value="basketball">Basketball</option>
           </select>
         </div>
 

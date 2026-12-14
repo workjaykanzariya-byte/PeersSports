@@ -376,6 +376,7 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
                     const soldPlayers = auction.players.filter((p) => p.status === 'sold');
                     const totalSpend = soldPlayers.reduce((sum, p) => sum + (p.sold_price || 0), 0);
                     const topBuys = [...soldPlayers].sort((a, b) => (b.sold_price || 0) - (a.sold_price || 0)).slice(0, 5);
+                    const steals = soldPlayers.filter((p) => (p.sold_price || 0) <= p.base_price * 1.2).slice(0, 5);
                     return (
                       <>
                         <div className="grid grid-cols-2 gap-3 text-sm">
@@ -395,6 +396,17 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
                               <div key={p.id} className="flex justify-between text-sm border-b border-[#E2E8F0] pb-1.5">
                                 <span>{p.name} ({p.role})</span>
                                 <span className="font-semibold text-[#1D4ED8]">₹{(p.sold_price || 0).toLocaleString('en-IN')}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {steals.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="text-xs font-semibold uppercase text-[#64748B]">Steals (Value Picks)</div>
+                            {steals.map((p) => (
+                              <div key={p.id} className="flex justify-between text-sm border-b border-[#E2E8F0] pb-1.5">
+                                <span>{p.name} ({p.role})</span>
+                                <span className="font-semibold text-emerald-700">₹{(p.sold_price || 0).toLocaleString('en-IN')}</span>
                               </div>
                             ))}
                           </div>

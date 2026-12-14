@@ -89,11 +89,20 @@ Route::prefix('v1')->group(function () {
         // Organiser Desk (/tournaments/{slug}/manage)
         Route::get('/tournaments/{slug}/manage', [OrganiserDeskController::class, 'overview']);
         Route::post('/tournaments/{slug}/manage/registrations/{regId}', [OrganiserDeskController::class, 'reviewRegistration']);
+        Route::patch('/tournaments/{slug}/manage/registrations/{regId}', [OrganiserDeskController::class, 'updateRegistration']);
+        Route::patch('/tournaments/{slug}/manage/email-settings', [OrganiserDeskController::class, 'saveEmailSettings']);
         Route::post('/tournaments/{slug}/manage/pass-types', [OrganiserDeskController::class, 'savePassType']);
         Route::post('/tournaments/{slug}/manage/categories', [OrganiserDeskController::class, 'saveCategory']);
         Route::delete('/tournaments/{slug}/manage/categories/{catId}', [OrganiserDeskController::class, 'deleteCategory']);
         Route::post('/tournaments/{slug}/manage/groups', [OrganiserDeskController::class, 'saveGroup']);
         Route::post('/tournaments/{slug}/manage/teams', [OrganiserDeskController::class, 'addTeam']);
+        Route::post('/tournaments/{slug}/manage/teams/assign-evenly', [OrganiserDeskController::class, 'assignRemainingEvenly']);
+        Route::patch('/tournaments/{slug}/manage/teams/{teamId}', [OrganiserDeskController::class, 'updateTeam']);
+        Route::delete('/tournaments/{slug}/manage/teams/{teamId}', [OrganiserDeskController::class, 'deleteTeam']);
+        Route::post('/tournaments/{slug}/manage/auction/enable', [OrganiserDeskController::class, 'enableAuction']);
+        Route::post('/tournaments/{slug}/manage/auction/teams', [OrganiserDeskController::class, 'addAuctionTeam']);
+        Route::post('/tournaments/{slug}/manage/auction/players', [OrganiserDeskController::class, 'addAuctionPlayer']);
+        Route::post('/tournaments/{slug}/manage/auction/conductors', [OrganiserDeskController::class, 'addConductor']);
         Route::post('/tournaments/{slug}/manage/check-in', [OrganiserDeskController::class, 'checkIn']);
         Route::post('/tournaments/{slug}/manage/draws', [OrganiserDeskController::class, 'generateDraws']);
         Route::patch('/tournaments/{slug}/manage/matches/{matchId}', [OrganiserDeskController::class, 'updateMatch']);
