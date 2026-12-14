@@ -1765,7 +1765,9 @@ svg.lucide,
 .btn-brand-gradient svg,
 svg.lucide.text-white,
 .text-white > svg.lucide,
+.text-white svg.lucide,
 [class*="bg-[#1D4ED8]"] svg.lucide,
+[class*="from-[#1D4ED8]"] svg.lucide,
 [class*="bg-primary"] svg.lucide,
 [class*="bg-emerald-500"] svg.lucide,
 [class*="bg-emerald-600"] svg.lucide,
@@ -1774,6 +1776,20 @@ svg.stroke-white,
 svg.lucide.stroke-white {
   stroke: #ffffff !important;
   color: #ffffff !important;
+}
+
+/* Preserve explicit gold/emerald/sky/rose icon colors on dark surfaces */
+svg.lucide[class*="text-[#D4AF37]"] {
+  stroke: #D4AF37 !important;
+  color: #D4AF37 !important;
+}
+svg.lucide[class*="text-[#38BDF8]"] {
+  stroke: #38BDF8 !important;
+  color: #38BDF8 !important;
+}
+svg.lucide[class*="text-[#FB7185]"] {
+  stroke: #FB7185 !important;
+  color: #FB7185 !important;
 }
 
 /* Ensure cards, badges and light containers retain vibrant brand/icon color */

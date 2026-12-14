@@ -30,6 +30,19 @@ export default function RootLayout({
   return (
     <html lang="en" data-design="d1" className="h-full antialiased">
       <body className="min-h-full flex flex-col bg-white text-[#0F172A]">
+        <svg
+          width="0"
+          height="0"
+          className="absolute pointer-events-none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="brandIconGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#1D4ED8" />
+              <stop offset="100%" stopColor="#E11D48" />
+            </linearGradient>
+          </defs>
+        </svg>
         <QueryProvider>
           <Header />
           <main className="flex-1">{children}</main>
