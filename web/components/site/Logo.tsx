@@ -25,9 +25,9 @@ export function Logo({ className, dark = false, href = '/' }: LogoProps) {
       <Image
         src="/images/logo.jpg"
         alt={SITE.name}
-        width={180}
-        height={56}
-        className="h-9 w-auto object-contain"
+        width={260}
+        height={76}
+        className="h-12 sm:h-14 w-auto object-contain"
         priority
       />
     </Link>
