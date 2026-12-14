@@ -32,8 +32,7 @@ export function HomeHero() {
       <div className="shell relative py-16 md:py-24">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7 space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-semibold uppercase tracking-widest text-[#38BDF8]">
-              <Radio className="h-3.5 w-3.5 text-[#FB7185]" />
+            <span className="inline-block text-xs font-bold uppercase tracking-[0.14em] bg-gradient-to-r from-[#38BDF8] via-[#818CF8] to-[#FB7185] bg-clip-text text-transparent">
               All-in-one Tournament &amp; Player Auction OS
             </span>
 

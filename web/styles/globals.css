@@ -688,20 +688,21 @@ h1, h2, h3 {
     transform: translateY(-2px);
   }
 
-  /* Microsoft-style Category / Pill Tag */
+  /* Peers Global Eyebrow Label (clean gradient text, no pill box) */
   .brand-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.35rem 0.875rem;
+    display: inline-block;
+    padding: 0;
     font-size: 0.75rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    border-radius: 9999px;
-    background: linear-gradient(135deg, rgba(29, 78, 216, 0.08) 0%, rgba(225, 29, 72, 0.08) 100%);
-    border: 1px solid rgba(29, 78, 216, 0.2);
-    color: #1D4ED8;
+    letter-spacing: 0.14em;
+    background: linear-gradient(90deg, #1D4ED8 0%, #E11D48 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+    border: none;
+    border-radius: 0;
   }
 
   /* Universal Brand Color Mapping for All Sub-Pages */
