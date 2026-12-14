@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
 
 const SPORTS_14 = [
   { slug: 'cricket', label: 'Cricket' },
@@ -27,7 +26,6 @@ export function HomeHero() {
   const mobileVideoRef = useRef<HTMLVideoElement | null>(null);
 
   const [posterOnly, setPosterOnly] = useState(false);
-  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
     const reduced =
@@ -65,7 +63,7 @@ export function HomeHero() {
       ([entry]) => {
         const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
         const vid = isDesktop ? desktopVideoRef.current : mobileVideoRef.current;
-        if (!vid || ended) return;
+        if (!vid) return;
         if (entry.isIntersecting) {
           vid.play().catch(() => setPosterOnly(true));
         } else {
@@ -77,18 +75,7 @@ export function HomeHero() {
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [posterOnly, ended]);
-
-  function handleReplay() {
-    setEnded(false);
-    setPosterOnly(false);
-    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
-    const vid = isDesktop ? desktopVideoRef.current : mobileVideoRef.current;
-    if (vid) {
-      vid.currentTime = 0;
-      vid.play().catch(() => setPosterOnly(true));
-    }
-  }
+  }, [posterOnly]);
 
   return (
     <div className="bg-[#060e1e] text-white">
@@ -110,11 +97,11 @@ export function HomeHero() {
               ref={desktopVideoRef}
               muted
               autoPlay
+              loop
               playsInline
               preload="auto"
               poster="/hero/hero-poster.jpg"
               aria-hidden="true"
-              onEnded={() => setEnded(true)}
               className="absolute inset-0 h-full w-full object-cover object-[50%_70%]"
             >
               <source src="/hero/hero.mp4" type="video/mp4" />
@@ -131,23 +118,12 @@ export function HomeHero() {
             }}
           />
 
-          {/* Top bar: chip left + Replay right */}
+          {/* Top bar: chip left */}
           <div className="shell relative z-10 flex items-center justify-between pt-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#060e1e]/60 px-3.5 py-1.5 text-xs font-medium text-white backdrop-blur-md">
               <span className="h-2 w-2 rounded-full bg-[#E11D48]" />
               Tournaments · Auctions · Live scores
             </span>
-
-            {ended && !posterOnly && (
-              <button
-                type="button"
-                onClick={handleReplay}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-[#060e1e]/70 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5cc8ff]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                Replay
-              </button>
-            )}
           </div>
 
           {/* Bottom content below PEERS */}
@@ -203,11 +179,11 @@ export function HomeHero() {
                 ref={mobileVideoRef}
                 muted
                 autoPlay
+                loop
                 playsInline
                 preload="auto"
                 poster="/hero/hero-poster.jpg"
                 aria-hidden="true"
-                onEnded={() => setEnded(true)}
                 className="h-full w-full object-cover object-center"
               >
                 <source src="/hero/hero.mp4" type="video/mp4" />
@@ -228,17 +204,6 @@ export function HomeHero() {
                 <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" />
                 Tournaments · Auctions · Live scores
               </span>
-
-              {ended && !posterOnly && (
-                <button
-                  type="button"
-                  onClick={handleReplay}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-[#060e1e]/75 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5cc8ff]"
-                >
-                  <RotateCcw className="h-3 w-3" />
-                  Replay
-                </button>
-              )}
             </div>
           </div>
 
