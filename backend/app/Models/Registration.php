@@ -12,6 +12,8 @@ class Registration extends Model
 
     protected $casts = [
         'roster' => 'array',
+        'answers' => 'array',
+        'checked_in_at' => 'datetime',
     ];
 
     public function tournament(): BelongsTo

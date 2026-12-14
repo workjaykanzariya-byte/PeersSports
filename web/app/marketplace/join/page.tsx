@@ -50,8 +50,8 @@ export default function JoinCrewPage() {
               <select value={role} onChange={(e) => setRole(e.target.value)} className="h-12 rounded-xl border border-[#8190A7] px-3 text-sm">
                 <option value="scorer">Scorer</option>
                 <option value="umpire">Umpire / Referee</option>
-                <option value="commentator">Commentator</option>
                 <option value="streamer">Streamer</option>
+                <option value="commentator" disabled>Commentator (Coming soon)</option>
               </select>
               <input required value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className="h-12 rounded-xl border border-[#8190A7] px-3.5 text-sm" />
             </div>

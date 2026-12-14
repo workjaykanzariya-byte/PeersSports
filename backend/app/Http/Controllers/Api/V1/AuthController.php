@@ -6,7 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -17,17 +21,23 @@ class AuthController extends Controller
             'name' => 'required|string|max:120',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8|confirmed',
+            'handle' => 'nullable|string|max:60|alpha_dash|unique:users,handle',
         ]);
 
         $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
+            'handle' => $data['handle'] ?? $this->uniqueHandle($data['name']),
+            'athlete_id' => $this->uniqueAthleteId(),
         ]);
 
         $token = $user->createToken('peers-sports')->plainTextToken;
 
-        return response()->json(['user' => $user, 'token' => $token], 201);
+        return response()->json([
+            'user' => $this->serializeUser($user),
+            'token' => $token,
+        ], 201);
     }
 
     public function login(Request $request): JsonResponse
@@ -44,19 +54,173 @@ class AuthController extends Controller
             ]);
         }
 
+        if (! $user->athlete_id) {
+            $user->update([
+                'athlete_id' => $this->uniqueAthleteId(),
+                'handle' => $user->handle ?: $this->uniqueHandle($user->name),
+            ]);
+        }
+
         $token = $user->createToken('peers-sports')->plainTextToken;
 
-        return response()->json(['user' => $user, 'token' => $token]);
+        return response()->json([
+            'user' => $this->serializeUser($user->fresh()),
+            'token' => $token,
+        ]);
+    }
+
+    public function googleLogin(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'id_token' => 'required|string',
+        ]);
+
+        $res = Http::timeout(8)->get('https://oauth2.googleapis.com/tokeninfo', [
+            'id_token' => $data['id_token'],
+        ]);
+
+        if (! $res->ok() || empty($res->json('email')) || empty($res->json('sub'))) {
+            throw ValidationException::withMessages([
+                'id_token' => ['Could not verify Google sign-in token.'],
+            ]);
+        }
+
+        $googleId = (string) $res->json('sub');
+        $email = (string) $res->json('email');
+        $name = (string) ($res->json('name') ?: Str::before($email, '@'));
+        $photo = $res->json('picture');
+
+        $user = User::where('google_id', $googleId)->orWhere('email', $email)->first();
+
+        if (! $user) {
+            $user = User::create([
+                'name' => $name,
+                'email' => $email,
+                'google_id' => $googleId,
+                'photo_url' => $photo,
+                'handle' => $this->uniqueHandle($name),
+                'athlete_id' => $this->uniqueAthleteId(),
+                'password' => Hash::make(Str::random(32)),
+                'email_verified_at' => now(),
+            ]);
+        } else {
+            $user->update([
+                'google_id' => $user->google_id ?: $googleId,
+                'photo_url' => $user->photo_url ?: $photo,
+                'athlete_id' => $user->athlete_id ?: $this->uniqueAthleteId(),
+                'handle' => $user->handle ?: $this->uniqueHandle($user->name),
+            ]);
+        }
+
+        $token = $user->createToken('peers-sports-google')->plainTextToken;
+
+        return response()->json([
+            'user' => $this->serializeUser($user->fresh()),
+            'token' => $token,
+        ]);
+    }
+
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        $user = User::where('email', $data['email'])->first();
+        if (! $user) {
+            return response()->json([
+                'message' => 'If an account exists for that email, a reset link has been generated.',
+            ]);
+        }
+
+        $plainToken = Str::random(40);
+        DB::table('password_reset_tokens')->updateOrInsert(
+            ['email' => $user->email],
+            ['token' => Hash::make($plainToken), 'created_at' => now()]
+        );
+
+        return response()->json([
+            'message' => 'Password reset token generated. Check your email or use the reset form.',
+            'reset_hint_ready' => true,
+        ]);
+    }
+
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => 'required|email',
+            'token' => 'required|string',
+            'password' => 'required|string|min:8|confirmed',
+        ]);
+
+        $record = DB::table('password_reset_tokens')->where('email', $data['email'])->first();
+        if (! $record || ! Hash::check($data['token'], $record->token)) {
+            throw ValidationException::withMessages([
+                'token' => ['Invalid or expired password reset token.'],
+            ]);
+        }
+
+        $user = User::where('email', $data['email'])->firstOrFail();
+        $user->update(['password' => Hash::make($data['password'])]);
+        DB::table('password_reset_tokens')->where('email', $data['email'])->delete();
+
+        return response()->json(['message' => 'Password updated. You can now sign in.']);
     }
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['user' => $request->user()]);
+        return response()->json(['user' => $this->serializeUser($request->user())]);
+    }
+
+    public function updateProfile(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => 'required|string|max:120',
+            'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
+            'handle' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('users', 'handle')->ignore($user->id)],
+            'photo_url' => 'nullable|url|max:500',
+        ]);
+
+        $user->update([
+            ...$data,
+            'handle' => strtolower($data['handle']),
+            'athlete_id' => $user->athlete_id ?: $this->uniqueAthleteId(),
+        ]);
+
+        return response()->json(['user' => $this->serializeUser($user->fresh())]);
     }
 
     public function logout(Request $request): JsonResponse
     {
         $request->user()?->currentAccessToken()?->delete();
         return response()->json(['message' => 'Logged out.']);
+    }
+
+    private function uniqueHandle(string $name): string
+    {
+        $base = Str::slug($name, '_') ?: 'athlete';
+        $candidate = strtolower(substr($base, 0, 24));
+        while (User::where('handle', $candidate)->exists()) {
+            $candidate = strtolower(substr($base, 0, 18)) . '_' . random_int(100, 9999);
+        }
+        return $candidate;
+    }
+
+    private function uniqueAthleteId(): string
+    {
+        do {
+            $code = 'PS-' . strtoupper(Str::random(6));
+        } while (User::where('athlete_id', $code)->exists());
+
+        return $code;
+    }
+
+    private function serializeUser(User $user): array
+    {
+        return [
+            ...$user->toArray(),
+            'profile_complete' => $user->hasCompletedProfile(),
+        ];
     }
 }

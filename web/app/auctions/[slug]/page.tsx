@@ -11,7 +11,7 @@ import { SITE } from '@/lib/data/site';
 import { GalaxyButton } from '@/components/galaxy-button';
 import type { Auction, AuctionPlayer, AuctionTeam, RazorpayOrderResponse } from '@/lib/api/types';
 
-type RoleTab = 'viewer' | 'owner' | 'auctioneer' | 'register';
+type RoleTab = 'viewer' | 'owner' | 'auctioneer' | 'register' | 'results' | 'config';
 
 export default function AuctionRoomPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
@@ -144,18 +144,26 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
             >
               <Tv className="h-4 w-4" /> OBS Broadcast Overlay
             </Link>
-            {(['viewer', 'owner', 'auctioneer', 'register'] as RoleTab[]).map((t) => (
+            {(['viewer', 'owner', 'auctioneer', 'register', 'results', 'config'] as RoleTab[]).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setRoleTab(t)}
-                className={`rounded-full px-4 py-2 text-xs font-semibold uppercase transition ${
+                className={`rounded-full px-3.5 py-2 text-xs font-semibold uppercase transition ${
                   roleTab === t
                     ? 'bg-gradient-to-r from-[#1D4ED8] to-[#E11D48] text-white'
                     : 'bg-white/10 text-[#CBD5E1] hover:text-white'
                 }`}
               >
-                {t === 'register' ? 'Player Entry' : t}
+                {t === 'register'
+                  ? 'Player Entry'
+                  : t === 'auctioneer'
+                    ? 'Setup & Run'
+                    : t === 'results'
+                      ? 'Results'
+                      : t === 'config'
+                        ? 'Config & Conductors'
+                        : t}
               </button>
             ))}
           </div>
@@ -350,6 +358,55 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
                     Submit Player Entry
                   </GalaxyButton>
                 </form>
+              )}
+
+              {roleTab === 'results' && (
+                <div className="mt-6 border-t border-[#E2E8F0] pt-6 space-y-4">
+                  <h3 className="text-base font-semibold text-[#0F172A]">Auction Results Summary</h3>
+                  {(() => {
+                    const soldPlayers = auction.players.filter((p) => p.status === 'sold');
+                    const totalSpend = soldPlayers.reduce((sum, p) => sum + (p.sold_price || 0), 0);
+                    const topBuys = [...soldPlayers].sort((a, b) => (b.sold_price || 0) - (a.sold_price || 0)).slice(0, 5);
+                    return (
+                      <>
+                        <div className="grid grid-cols-2 gap-3 text-sm">
+                          <div className="rounded-xl bg-[#F8FAFC] p-4 border border-[#DDE3EE]">
+                            <div className="text-xs text-[#64748B]">Total Spend</div>
+                            <div className="text-lg font-semibold text-[#1D4ED8]">₹{totalSpend.toLocaleString('en-IN')}</div>
+                          </div>
+                          <div className="rounded-xl bg-[#F8FAFC] p-4 border border-[#DDE3EE]">
+                            <div className="text-xs text-[#64748B]">Players Sold</div>
+                            <div className="text-lg font-semibold text-[#0F172A]">{soldPlayers.length}</div>
+                          </div>
+                        </div>
+                        {topBuys.length > 0 && (
+                          <div className="space-y-2">
+                            <div className="text-xs font-semibold uppercase text-[#64748B]">Top Buys</div>
+                            {topBuys.map((p) => (
+                              <div key={p.id} className="flex justify-between text-sm border-b border-[#E2E8F0] pb-1.5">
+                                <span>{p.name} ({p.role})</span>
+                                <span className="font-semibold text-[#1D4ED8]">₹{(p.sold_price || 0).toLocaleString('en-IN')}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {roleTab === 'config' && (
+                <div className="mt-6 border-t border-[#E2E8F0] pt-6 space-y-3 text-sm">
+                  <h3 className="text-base font-semibold text-[#0F172A]">Config &amp; Conductors</h3>
+                  <div><strong>Team Purse:</strong> ₹{auction.team_purse.toLocaleString('en-IN')}</div>
+                  <div><strong>Squad Limits:</strong> {auction.min_squad_size} – {auction.max_squad_size} players</div>
+                  <div><strong>Bid Timer:</strong> {auction.bid_timer_seconds} seconds</div>
+                  <div><strong>Registration Fee:</strong> {auction.registration_fee > 0 ? `₹${auction.registration_fee}` : 'Free'}</div>
+                  <p className="text-xs text-[#64748B]">
+                    Conductors (organisers &amp; auctioneers) manage live turns from the Setup &amp; Run tab.
+                  </p>
+                </div>
               )}
             </div>
 

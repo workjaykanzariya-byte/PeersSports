@@ -9,9 +9,11 @@ use App\Models\Organisation;
 use App\Models\Registration;
 use App\Models\Tournament;
 use App\Models\TournamentCategory;
+use App\Services\OrganisationPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TournamentController extends Controller
@@ -21,7 +23,12 @@ class TournamentController extends Controller
         $query = Tournament::with(['organisation', 'categories']);
 
         if ($status = $request->query('status')) {
-            if ($status !== 'all') {
+            if ($status === 'completed') {
+                $query->whereIn('status', ['recent', 'completed']);
+            } elseif ($status === 'play_days') {
+                $query->whereDate('start_date', '<=', now()->addDays(7))
+                    ->whereDate('end_date', '>=', now());
+            } elseif ($status !== 'all') {
                 $query->where('status', $status);
             }
         }
@@ -30,6 +37,9 @@ class TournamentController extends Controller
         }
         if ($city = $request->query('city')) {
             $query->where('city', 'like', "%{$city}%");
+        }
+        if ($venue = $request->query('venue')) {
+            $query->where('venue', 'like', "%{$venue}%");
         }
         if ($format = $request->query('format')) {
             $query->where('format', $format);
@@ -48,64 +58,89 @@ class TournamentController extends Controller
         return response()->json($query->paginate(12));
     }
 
-    public function show(string $slug): JsonResponse
+    public function show(Request $request, string $slug): JsonResponse
     {
         $tournament = Tournament::where('slug', $slug)
-            ->with(['organisation', 'categories', 'fixtures' => fn ($q) => $q->orderBy('match_number')])
+            ->with([
+                'organisation',
+                'categories',
+                'fixtures' => fn ($q) => $q->orderBy('match_number'),
+                'registrations' => fn ($q) => $q->where('status', 'confirmed')->select('id', 'tournament_id', 'category_id', 'participant_name', 'partner_name', 'team_name', 'roster', 'pass_type'),
+            ])
             ->firstOrFail();
 
-        return response()->json(['data' => $tournament]);
+        $user = $request->user('sanctum');
+        $myRole = $user && $tournament->organisation
+            ? OrganisationPermission::roleForUser($tournament->organisation, $user)
+            : null;
+
+        return response()->json([
+            'data' => [
+                ...$tournament->toArray(),
+                'my_role' => $myRole,
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate([
-            'organisation_id' => 'nullable|integer|exists:organisations,id',
-            'title' => 'required|string|max:160',
-            'sport' => 'required|string|max:40',
-            'format' => 'required|in:knockout,round_robin,group_knockout',
-            'city' => 'required|string|max:100',
-            'venue' => 'required|string|max:200',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'registration_deadline' => 'nullable|date',
-            'description' => 'nullable|string',
-            'rules' => 'nullable|string',
-            'categories' => 'required|array|min:1',
-            'categories.*.name' => 'required|string|max:120',
-            'categories.*.entry_type' => 'required|in:individual,doubles,team',
-            'categories.*.entry_fee' => 'required|integer|min:0',
-            'categories.*.max_entries' => 'nullable|integer|min:2',
-        ]);
-
+        $data = $this->validateTournament($request);
         $user = $request->user();
-        $orgId = $data['organisation_id'] ?? Organisation::where('owner_id', $user->id)->value('id');
-        if (! $orgId) {
-            $org = Organisation::create([
-                'owner_id' => $user->id,
-                'name' => "{$user->name} Sports Club",
-                'slug' => Str::slug($user->name . '-club-' . Str::random(4)),
-                'sport_focus' => $data['sport'],
-                'city' => $data['city'],
-            ]);
+
+        if (! empty($data['organisation_id'])) {
+            $org = Organisation::findOrFail($data['organisation_id']);
+            OrganisationPermission::authorize($org, $user, 'admin');
             $orgId = $org->id;
+        } else {
+            $orgId = Organisation::where('owner_id', $user->id)->value('id');
+            if (! $orgId) {
+                $org = Organisation::create([
+                    'owner_id' => $user->id,
+                    'name' => "{$user->name} Sports Club",
+                    'slug' => Str::slug($user->name . '-club-' . Str::random(4)),
+                    'sport_focus' => $data['sport'],
+                    'sports' => [$data['sport']],
+                    'city' => $data['city'],
+                    'join_code' => strtoupper(Str::random(8)),
+                ]);
+                $orgId = $org->id;
+            }
         }
+
+        $slug = ! empty($data['slug'])
+            ? $data['slug']
+            : Str::slug($data['title']) . '-' . Str::lower(Str::random(5));
 
         $tournament = Tournament::create([
             'organisation_id' => $orgId,
             'created_by' => $user->id,
             'title' => $data['title'],
-            'slug' => Str::slug($data['title']) . '-' . Str::lower(Str::random(5)),
+            'slug' => $slug,
             'sport' => $data['sport'],
             'format' => $data['format'],
             'status' => 'upcoming',
+            'accept_registrations' => $data['accept_registrations'] ?? true,
+            'registration_opens_at' => $data['registration_opens_at'] ?? null,
+            'registration_deadline' => $data['registration_deadline'] ?? null,
+            'squad_size' => $data['squad_size'] ?? null,
+            'custom_questions' => $data['custom_questions'] ?? null,
+            'country' => $data['country'] ?? 'India',
             'city' => $data['city'],
             'venue' => $data['venue'],
+            'map_url' => $data['map_url'] ?? null,
             'start_date' => $data['start_date'],
             'end_date' => $data['end_date'],
-            'registration_deadline' => $data['registration_deadline'] ?? null,
             'description' => $data['description'] ?? null,
             'rules' => $data['rules'] ?? null,
+            'currency' => $data['currency'] ?? 'INR',
+            'fee_note' => $data['fee_note'] ?? null,
+            'prize_pool' => $data['prize_pool'] ?? null,
+            'payment_method' => $data['payment_method'] ?? 'free',
+            'payment_notes' => $data['payment_notes'] ?? null,
+            'cover_url' => $data['cover_url'] ?? null,
+            'rulebook_url' => $data['rulebook_url'] ?? null,
+            'whatsapp_url' => $data['whatsapp_url'] ?? null,
+            'contact' => $data['contact'] ?? null,
         ]);
 
         foreach ($data['categories'] as $cat) {
@@ -115,9 +150,60 @@ class TournamentController extends Controller
         return response()->json(['data' => $tournament->load('categories', 'organisation')], 201);
     }
 
+    public function update(Request $request, string $slug): JsonResponse
+    {
+        $tournament = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($tournament->organisation, $request->user(), 'admin');
+
+        $data = $this->validateTournament($request, $tournament->id);
+        $categories = $data['categories'] ?? null;
+        unset($data['categories'], $data['organisation_id']);
+
+        $tournament->update($data);
+
+        if (is_array($categories)) {
+            foreach ($categories as $cat) {
+                if (! empty($cat['id'])) {
+                    TournamentCategory::where('tournament_id', $tournament->id)
+                        ->where('id', $cat['id'])
+                        ->update([
+                            'name' => $cat['name'],
+                            'entry_type' => $cat['entry_type'],
+                            'entry_fee' => $cat['entry_fee'],
+                            'max_entries' => $cat['max_entries'] ?? null,
+                        ]);
+                } else {
+                    $tournament->categories()->create($cat);
+                }
+            }
+        }
+
+        return response()->json(['data' => $tournament->fresh(['categories', 'organisation'])]);
+    }
+
+    public function destroy(Request $request, string $slug): JsonResponse
+    {
+        $tournament = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($tournament->organisation, $request->user(), 'owner');
+        $tournament->delete();
+
+        return response()->json(['message' => 'Tournament deleted.']);
+    }
+
     public function register(Request $request, string $slug): JsonResponse
     {
         $tournament = Tournament::where('slug', $slug)->firstOrFail();
+
+        if (! $tournament->accept_registrations) {
+            throw ValidationException::withMessages(['registration' => 'Registrations are currently closed for this tournament.']);
+        }
+
+        $user = $request->user('sanctum');
+        if ($user && ! $user->hasCompletedProfile()) {
+            throw ValidationException::withMessages([
+                'profile' => 'Please complete your Athlete Profile (name, email, unique handle) before registering.',
+            ]);
+        }
 
         $data = $request->validate([
             'category_id' => 'required|integer|exists:tournament_categories,id',
@@ -127,35 +213,52 @@ class TournamentController extends Controller
             'email' => 'required|email',
             'phone' => 'required|string|max:30',
             'roster' => 'nullable|array',
+            'pass_type' => 'nullable|string|max:40',
+            'answers' => 'nullable|array',
+            'payment_proof_url' => 'nullable|string|max:500',
         ]);
 
         $category = TournamentCategory::where('tournament_id', $tournament->id)->findOrFail($data['category_id']);
-        $isFree = (int) $category->entry_fee === 0;
+        $isFree = (int) $category->entry_fee === 0 || $tournament->payment_method === 'free';
+        $isManual = in_array($tournament->payment_method, ['upi', 'bank', 'upi_and_bank', 'cash', 'contact_organiser'], true);
+        $hasProof = ! empty($data['payment_proof_url']);
+
+        $paymentStatus = $isFree
+            ? 'free'
+            : ($isManual && $hasProof ? 'submitted' : 'unpaid');
+        $status = $isFree ? 'confirmed' : 'pending_payment';
 
         $registration = Registration::create([
             'tournament_id' => $tournament->id,
             'category_id' => $category->id,
-            'user_id' => $request->user()?->id,
+            'user_id' => $user?->id,
             'participant_name' => $data['participant_name'],
             'partner_name' => $data['partner_name'] ?? null,
             'team_name' => $data['team_name'] ?? null,
             'email' => $data['email'],
             'phone' => $data['phone'],
             'roster' => $data['roster'] ?? null,
+            'pass_type' => $data['pass_type'] ?? 'team',
+            'pass_code' => 'PS-' . strtoupper(Str::random(8)),
+            'answers' => $data['answers'] ?? null,
+            'payment_proof_url' => $data['payment_proof_url'] ?? null,
             'amount_inr' => (int) $category->entry_fee,
-            'payment_status' => $isFree ? 'free' : 'unpaid',
-            'status' => $isFree ? 'confirmed' : 'pending_payment',
+            'payment_status' => $paymentStatus,
+            'status' => $status,
         ]);
 
         return response()->json([
             'data' => $registration,
-            'requires_payment' => ! $isFree,
+            'requires_razorpay' => ! $isFree && ! $isManual,
+            'is_manual_payment' => $isManual,
         ], 201);
     }
 
     public function generateDraws(Request $request, string $slug): JsonResponse
     {
-        $tournament = Tournament::where('slug', $slug)->with('categories')->firstOrFail();
+        $tournament = Tournament::where('slug', $slug)->with(['organisation', 'categories'])->firstOrFail();
+        OrganisationPermission::authorize($tournament->organisation, $request->user(), 'admin');
+
         $data = $request->validate([
             'category_id' => 'required|integer|exists:tournament_categories,id',
             'court_name' => 'nullable|string|max:60',
@@ -181,7 +284,6 @@ class TournamentController extends Controller
             $b = $entries[$i + 1] ?? 'BYE';
             $slotTime = $baseTime->copy()->addMinutes(($i / 2) * 45);
 
-            // Conflict check on same court + time
             $conflict = FixtureMatch::where('tournament_id', $tournament->id)
                 ->where('court_name', $court)
                 ->where('scheduled_at', $slotTime)
@@ -208,7 +310,9 @@ class TournamentController extends Controller
 
     public function updateScore(Request $request, int $matchId): JsonResponse
     {
-        $match = FixtureMatch::findOrFail($matchId);
+        $match = FixtureMatch::with('tournament.organisation')->findOrFail($matchId);
+        OrganisationPermission::authorize($match->tournament->organisation, $request->user(), 'scorer');
+
         $data = $request->validate([
             'score_a' => 'required|string|max:60',
             'score_b' => 'required|string|max:60',
@@ -245,6 +349,45 @@ class TournamentController extends Controller
         return response()->json([
             'tournaments' => $tournaments,
             'registrations' => $myRegistrations,
+        ]);
+    }
+
+    private function validateTournament(Request $request, ?int $ignoreId = null): array
+    {
+        return $request->validate([
+            'organisation_id' => 'nullable|integer|exists:organisations,id',
+            'title' => 'required|string|max:160',
+            'slug' => ['nullable', 'string', 'max:160', 'alpha_dash', Rule::unique('tournaments', 'slug')->ignore($ignoreId)],
+            'sport' => 'required|string|max:40',
+            'format' => 'required|in:knockout,round_robin,group_knockout',
+            'accept_registrations' => 'nullable|boolean',
+            'registration_opens_at' => 'nullable|date',
+            'registration_deadline' => 'nullable|date',
+            'squad_size' => 'nullable|integer|min:1|max:50',
+            'custom_questions' => 'nullable|array',
+            'country' => 'nullable|string|max:80',
+            'city' => 'required|string|max:100',
+            'venue' => 'required|string|max:200',
+            'map_url' => 'nullable|url|max:500',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'description' => 'nullable|string',
+            'rules' => 'nullable|string',
+            'currency' => 'nullable|string|max:10',
+            'fee_note' => 'nullable|string|max:500',
+            'prize_pool' => 'nullable|string|max:255',
+            'payment_method' => 'nullable|in:free,upi,bank,upi_and_bank,cash,contact_organiser,razorpay',
+            'payment_notes' => 'nullable|string',
+            'cover_url' => 'nullable|url|max:500',
+            'rulebook_url' => 'nullable|url|max:500',
+            'whatsapp_url' => 'nullable|url|max:500',
+            'contact' => 'nullable|string|max:255',
+            'categories' => $ignoreId ? 'nullable|array' : 'required|array|min:1',
+            'categories.*.id' => 'nullable|integer',
+            'categories.*.name' => 'required_with:categories|string|max:120',
+            'categories.*.entry_type' => 'required_with:categories|in:individual,doubles,team',
+            'categories.*.entry_fee' => 'required_with:categories|integer|min:0',
+            'categories.*.max_entries' => 'nullable|integer|min:2',
         ]);
     }
 }

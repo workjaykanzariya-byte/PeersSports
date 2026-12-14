@@ -3,48 +3,53 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { Calendar, MapPin, Search, Trophy, Gavel } from 'lucide-react';
+import { Calendar, MapPin, Search, Gavel } from 'lucide-react';
 import { api } from '@/lib/api/client';
 import type { Auction, Tournament } from '@/lib/api/types';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { EmptyState, ErrorRetry, LoadingCards } from '@/components/ui/StateViews';
 
 const STATUS_TABS = [
   { key: 'all', label: 'All' },
   { key: 'live', label: 'Live' },
   { key: 'upcoming', label: 'Upcoming' },
-  { key: 'recent', label: 'Recent' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'play_days', label: 'Play days' },
 ];
 
 const SPORTS = [
-  '',
-  'cricket',
-  'badminton',
-  'football',
-  'tennis',
-  'pickleball',
-  'table-tennis',
-  'squash',
-  'kabaddi',
-  'padel',
-  'carrom',
+  { slug: 'cricket', label: 'Cricket' },
+  { slug: 'badminton', label: 'Badminton' },
+  { slug: 'football', label: 'Football' },
+  { slug: 'tennis', label: 'Tennis' },
+  { slug: 'pickleball', label: 'Pickleball' },
+  { slug: 'table-tennis', label: 'Table Tennis' },
+  { slug: 'squash', label: 'Squash' },
+  { slug: 'kabaddi', label: 'Kabaddi' },
+  { slug: 'padel', label: 'Padel' },
+  { slug: 'carrom', label: 'Carrom' },
+  { slug: 'volleyball', label: 'Volleyball' },
+  { slug: 'basketball', label: 'Basketball' },
+  { slug: 'chess', label: 'Chess' },
+  { slug: 'race-sports', label: 'Race Sports' },
 ];
 
 export default function TournamentsPage() {
   const [mode, setMode] = useState<'tournaments' | 'auctions'>('tournaments');
   const [status, setStatus] = useState('all');
   const [sport, setSport] = useState('');
-  const [city, setCity] = useState('');
+  const [venue, setVenue] = useState('');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState('date');
 
   const tournamentsQuery = useQuery({
-    queryKey: ['tournaments', status, sport, city, q, sort],
+    queryKey: ['tournaments', status, sport, venue, q, sort],
     enabled: mode === 'tournaments',
     queryFn: () => {
       const params = new URLSearchParams();
       if (status !== 'all') params.set('status', status);
       if (sport) params.set('sport', sport);
-      if (city) params.set('city', city);
+      if (venue) params.set('venue', venue);
       if (q) params.set('q', q);
       params.set('sort', sort);
       return api.get<{ data: Tournament[] }>(`/tournaments?${params.toString()}`);
@@ -56,30 +61,32 @@ export default function TournamentsPage() {
     enabled: mode === 'auctions',
     queryFn: () => {
       const params = new URLSearchParams();
-      if (status !== 'all' && status !== 'recent') params.set('status', status);
+      if (status === 'live' || status === 'upcoming' || status === 'completed') {
+        params.set('status', status);
+      }
       if (sport) params.set('sport', sport);
       return api.get<{ data: Auction[] }>(`/auctions?${params.toString()}`);
     },
   });
 
   return (
-    <div className="bg-[#F8FAFC] min-h-screen py-12">
-      <div className="shell space-y-8">
+    <div className="bg-[#F8FAFC] min-h-screen py-10 px-4">
+      <div className="shell space-y-6">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <span className="brand-pill">Explore Events</span>
-            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[#0F172A] sm:text-4xl">
               Tournaments &amp; Player Auctions
             </h1>
-            <p className="mt-2 text-base text-[#64748B]">
-              Discover live, upcoming, and recent events across 10+ sports on Peers Sports.
+            <p className="mt-1 text-sm text-[#64748B]">
+              Discover live, upcoming, and completed events across 14 sports on Peers Sports.
             </p>
           </div>
-          <div className="inline-flex rounded-full border border-[#DDE3EE] bg-white p-1">
+          <div className="inline-flex rounded-full border border-[#DDE3EE] bg-white p-1 self-start">
             <button
               type="button"
               onClick={() => setMode('tournaments')}
-              className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
+              className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition ${
                 mode === 'tournaments'
                   ? 'bg-gradient-to-r from-[#1D4ED8] to-[#E11D48] text-white'
                   : 'text-[#64748B] hover:text-[#0F172A]'
@@ -90,7 +97,7 @@ export default function TournamentsPage() {
             <button
               type="button"
               onClick={() => setMode('auctions')}
-              className={`rounded-full px-5 py-2 text-sm font-semibold transition ${
+              className={`rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition ${
                 mode === 'auctions'
                   ? 'bg-gradient-to-r from-[#1D4ED8] to-[#E11D48] text-white'
                   : 'text-[#64748B] hover:text-[#0F172A]'
@@ -101,82 +108,91 @@ export default function TournamentsPage() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#DDE3EE] bg-white p-4 sm:p-5 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-2">
-              {STATUS_TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setStatus(t.key)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-                    status === t.key
-                      ? 'bg-[#0F172A] text-white'
-                      : 'bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A]'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
+        <div className="rounded-2xl border border-[#DDE3EE] bg-white p-4 shadow-sm space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {STATUS_TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setStatus(t.key)}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                  status === t.key ? 'bg-[#0F172A] text-white' : 'bg-[#F1F5F9] text-[#64748B] hover:text-[#0F172A]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="relative">
+              <label htmlFor="t-search" className="sr-only">Search tournaments</label>
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#64748B]" />
+              <input
+                id="t-search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search title or city..."
+                className="h-11 w-full rounded-xl border border-[#8190A7] bg-white pl-10 pr-4 text-sm text-[#0F172A]"
+              />
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#64748B]" />
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search events or venues..."
-                  className="h-11 rounded-xl border border-[#8190A7] bg-white pl-10 pr-4 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
-                />
-              </div>
+            <div>
+              <label htmlFor="t-sport" className="sr-only">Sport filter</label>
               <select
+                id="t-sport"
                 value={sport}
                 onChange={(e) => setSport(e.target.value)}
-                className="h-11 rounded-xl border border-[#8190A7] bg-white px-3 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                className="h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm text-[#0F172A]"
               >
-                <option value="">All Sports</option>
-                {SPORTS.filter(Boolean).map((s) => (
-                  <option key={s} value={s}>
-                    {s.replace('-', ' ').toUpperCase()}
-                  </option>
+                <option value="">All 14 Sports</option>
+                {SPORTS.map((s) => (
+                  <option key={s.slug} value={s.slug}>{s.label}</option>
                 ))}
               </select>
-              {mode === 'tournaments' && (
-                <>
+            </div>
+
+            {mode === 'tournaments' && (
+              <>
+                <div>
+                  <label htmlFor="t-venue" className="sr-only">Venue filter</label>
                   <input
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="City"
-                    className="h-11 w-32 rounded-xl border border-[#8190A7] bg-white px-3 text-sm text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]"
+                    id="t-venue"
+                    value={venue}
+                    onChange={(e) => setVenue(e.target.value)}
+                    placeholder="Filter by venue..."
+                    className="h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm text-[#0F172A]"
                   />
+                </div>
+                <div>
+                  <label htmlFor="t-sort" className="sr-only">Sort</label>
                   <select
+                    id="t-sort"
                     value={sort}
                     onChange={(e) => setSort(e.target.value)}
-                    className="h-11 rounded-xl border border-[#8190A7] bg-white px-3 text-sm text-[#0F172A]"
+                    className="h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm text-[#0F172A]"
                   >
                     <option value="date">Sort: Date</option>
                     <option value="popular">Sort: Popular</option>
                   </select>
-                </>
-              )}
-            </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
 
         {mode === 'tournaments' ? (
           tournamentsQuery.isLoading ? (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="h-64 animate-pulse rounded-2xl border border-[#DDE3EE] bg-white p-6" />
-              ))}
-            </div>
+            <LoadingCards count={6} />
+          ) : tournamentsQuery.isError ? (
+            <ErrorRetry message="Could not load tournaments." onRetry={() => tournamentsQuery.refetch()} />
           ) : (tournamentsQuery.data?.data?.length ?? 0) === 0 ? (
-            <div className="rounded-2xl border border-[#DDE3EE] bg-white p-12 text-center">
-              <Trophy className="mx-auto h-10 w-10 text-[#64748B]" />
-              <h3 className="mt-3 text-lg font-semibold text-[#0F172A]">No tournaments match your filters</h3>
-              <p className="mt-1 text-sm text-[#64748B]">Try clearing a filter or create your own tournament.</p>
-            </div>
+            <EmptyState
+              title="No tournaments match your filters"
+              description="Try clearing a filter or create a new tournament."
+              ctaLabel="Create Tournament"
+              ctaHref="/publish/tournament"
+            />
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {tournamentsQuery.data!.data.map((t) => {
@@ -193,43 +209,27 @@ export default function TournamentsPage() {
                         <span className="rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold uppercase text-[#1D4ED8]">
                           {t.sport}
                         </span>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase ${
-                            t.status === 'live'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : t.status === 'upcoming'
-                                ? 'bg-blue-50 text-[#1D4ED8]'
-                                : 'bg-slate-100 text-[#64748B]'
-                          }`}
-                        >
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold uppercase text-[#0F172A]">
                           {t.status}
                         </span>
                       </div>
 
                       <Link href={`/tournaments/${t.slug}`}>
-                        <h3 className="mt-4 text-lg font-semibold text-[#0F172A] hover:text-[#1D4ED8]">
+                        <h2 className="mt-4 text-lg font-semibold text-[#0F172A] hover:text-[#1D4ED8]">
                           {t.title}
-                        </h3>
+                        </h2>
                       </Link>
                       {t.organisation && (
-                        <p className="mt-1 text-xs font-medium text-[#64748B]">
-                          by {t.organisation.name}
-                        </p>
+                        <p className="mt-1 text-xs font-medium text-[#64748B]">by {t.organisation.name}</p>
                       )}
 
                       <div className="mt-4 space-y-2 text-sm text-[#64748B]">
                         <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-[#1D4ED8]" />
-                          <span>
-                            {new Date(t.start_date).toLocaleDateString('en-IN', {
-                              day: 'numeric',
-                              month: 'short',
-                              year: 'numeric',
-                            })}
-                          </span>
+                          <Calendar className="h-4 w-4 shrink-0" />
+                          <span>{new Date(t.start_date).toLocaleDateString('en-IN')}</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-[#E11D48]" />
+                          <MapPin className="h-4 w-4 shrink-0" />
                           <span className="truncate">{t.venue}, {t.city}</span>
                         </div>
                       </div>
@@ -239,15 +239,11 @@ export default function TournamentsPage() {
                       <div className="text-xs text-[#64748B]">
                         <div>{t.categories?.length ?? 0} categories</div>
                         <div className="font-semibold text-[#0F172A]">
-                          {minFee === 0 && maxFee === 0
-                            ? 'Free'
-                            : minFee === maxFee
-                              ? `₹${minFee}`
-                              : `₹${minFee} – ₹${maxFee}`}
+                          {minFee === 0 && maxFee === 0 ? 'Free' : minFee === maxFee ? `₹${minFee}` : `₹${minFee} – ₹${maxFee}`}
                         </div>
                       </div>
                       <GalaxyButton href={`/tournaments/${t.slug}`} variant="gradient" size="sm">
-                        Register
+                        View Event
                       </GalaxyButton>
                     </div>
                   </div>
@@ -255,13 +251,16 @@ export default function TournamentsPage() {
               })}
             </div>
           )
+        ) : auctionsQuery.isLoading ? (
+          <LoadingCards count={3} />
+        ) : auctionsQuery.isError ? (
+          <ErrorRetry message="Could not load auctions." onRetry={() => auctionsQuery.refetch()} />
+        ) : (auctionsQuery.data?.data?.length ?? 0) === 0 ? (
+          <EmptyState title="No auctions found" />
         ) : (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {(auctionsQuery.data?.data ?? []).map((a) => (
-              <div
-                key={a.id}
-                className="flex flex-col justify-between rounded-2xl border border-[#DDE3EE] bg-white p-6 shadow-sm"
-              >
+            {auctionsQuery.data!.data.map((a) => (
+              <div key={a.id} className="flex flex-col justify-between rounded-2xl border border-[#DDE3EE] bg-white p-6 shadow-sm">
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F1F5F9] px-3 py-1 text-xs font-semibold uppercase text-[#1D4ED8]">
@@ -271,7 +270,7 @@ export default function TournamentsPage() {
                       {a.status}
                     </span>
                   </div>
-                  <h3 className="mt-4 text-lg font-semibold text-[#0F172A]">{a.title}</h3>
+                  <h2 className="mt-4 text-lg font-semibold text-[#0F172A]">{a.title}</h2>
                   <p className="mt-1 text-sm text-[#64748B]">
                     {a.city} · Purse ₹{a.team_purse.toLocaleString('en-IN')}
                   </p>

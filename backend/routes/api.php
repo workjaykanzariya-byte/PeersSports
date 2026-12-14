@@ -3,7 +3,9 @@
 use App\Http\Controllers\Api\V1\AuctionController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\MarketplaceController;
+use App\Http\Controllers\Api\V1\OrganiserDeskController;
 use App\Http\Controllers\Api\V1\OrganisationController;
+use App\Http\Controllers\Api\V1\OverlayController;
 use App\Http\Controllers\Api\V1\PaymentController;
 use App\Http\Controllers\Api\V1\PublicContentController;
 use App\Http\Controllers\Api\V1\TournamentController;
@@ -13,6 +15,9 @@ Route::prefix('v1')->group(function () {
     // Auth
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/google', [AuthController::class, 'googleLogin']);
+    Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
+    Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 
     // Public Content & Stats
     Route::get('/stats', [PublicContentController::class, 'stats']);
@@ -22,7 +27,9 @@ Route::prefix('v1')->group(function () {
     Route::get('/academies', [PublicContentController::class, 'academies']);
     Route::get('/venues', [PublicContentController::class, 'venues']);
     Route::post('/venues/{id}/book', [PublicContentController::class, 'bookVenue']);
+    Route::get('/certificates/{code}', [PublicContentController::class, 'verifyCertificate']);
     Route::get('/certificates/{code}/pdf', [PublicContentController::class, 'certificatePdf']);
+    Route::get('/tournaments/{slug}/overlay', [OverlayController::class, 'show']);
 
     // Organisations
     Route::get('/organisations', [OrganisationController::class, 'index']);
@@ -51,15 +58,45 @@ Route::prefix('v1')->group(function () {
     // Authenticated routes
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/auth/me', [AuthController::class, 'me']);
+        Route::patch('/profile', [AuthController::class, 'updateProfile']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
         Route::get('/dashboard', [TournamentController::class, 'myDashboard']);
+        Route::get('/my/organisations', [OrganisationController::class, 'myOrganisations']);
+        Route::get('/my/communities', [OrganisationController::class, 'myCommunities']);
+
         Route::post('/organisations', [OrganisationController::class, 'store']);
+        Route::patch('/organisations/{slug}', [OrganisationController::class, 'update']);
+        Route::post('/organisations/join-code', [OrganisationController::class, 'joinByCode']);
         Route::post('/organisations/{slug}/follow', [OrganisationController::class, 'follow']);
+        Route::delete('/organisations/{slug}/leave', [OrganisationController::class, 'leave']);
+
+        Route::get('/organisations/{slug}/members', [OrganisationController::class, 'members']);
+        Route::post('/organisations/{slug}/members', [OrganisationController::class, 'addMember']);
+        Route::patch('/organisations/{slug}/members/{userId}', [OrganisationController::class, 'updateMemberRole']);
+        Route::delete('/organisations/{slug}/members/{userId}', [OrganisationController::class, 'removeMember']);
+        Route::post('/organisations/{slug}/invitations', [OrganisationController::class, 'createInvite']);
 
         Route::post('/tournaments', [TournamentController::class, 'store']);
+        Route::patch('/tournaments/{slug}', [TournamentController::class, 'update']);
+        Route::delete('/tournaments/{slug}', [TournamentController::class, 'destroy']);
         Route::post('/tournaments/{slug}/draws', [TournamentController::class, 'generateDraws']);
         Route::patch('/matches/{matchId}/score', [TournamentController::class, 'updateScore']);
+
+        // Organiser Desk (/tournaments/{slug}/manage)
+        Route::get('/tournaments/{slug}/manage', [OrganiserDeskController::class, 'overview']);
+        Route::post('/tournaments/{slug}/manage/registrations/{regId}', [OrganiserDeskController::class, 'reviewRegistration']);
+        Route::post('/tournaments/{slug}/manage/pass-types', [OrganiserDeskController::class, 'savePassType']);
+        Route::post('/tournaments/{slug}/manage/categories', [OrganiserDeskController::class, 'saveCategory']);
+        Route::delete('/tournaments/{slug}/manage/categories/{catId}', [OrganiserDeskController::class, 'deleteCategory']);
+        Route::post('/tournaments/{slug}/manage/groups', [OrganiserDeskController::class, 'saveGroup']);
+        Route::post('/tournaments/{slug}/manage/teams', [OrganiserDeskController::class, 'addTeam']);
+        Route::post('/tournaments/{slug}/manage/check-in', [OrganiserDeskController::class, 'checkIn']);
+        Route::post('/tournaments/{slug}/manage/draws', [OrganiserDeskController::class, 'generateDraws']);
+        Route::patch('/tournaments/{slug}/manage/matches/{matchId}', [OrganiserDeskController::class, 'updateMatch']);
+        Route::post('/tournaments/{slug}/manage/schedule', [OrganiserDeskController::class, 'saveSchedule']);
+        Route::post('/tournaments/{slug}/manage/courts', [OrganiserDeskController::class, 'saveCourt']);
+        Route::patch('/tournaments/{slug}/overlay', [OverlayController::class, 'update']);
 
         Route::post('/marketplace/crew/{id}/book', [MarketplaceController::class, 'book']);
 

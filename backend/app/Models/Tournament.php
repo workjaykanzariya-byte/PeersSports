@@ -13,7 +13,10 @@ class Tournament extends Model
     protected $casts = [
         'start_date' => 'date',
         'end_date' => 'date',
+        'registration_opens_at' => 'datetime',
         'registration_deadline' => 'datetime',
+        'accept_registrations' => 'boolean',
+        'custom_questions' => 'array',
     ];
 
     public function organisation(): BelongsTo

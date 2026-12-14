@@ -42,9 +42,9 @@ class PublicContentController extends Controller
     public function stats(): JsonResponse
     {
         return response()->json([
-            'tournaments_created' => max(420, Tournament::count()),
-            'matches_scored' => max(18500, FixtureMatch::where('status', 'completed')->count()),
-            'play_sessions' => max(6400, PlaySession::count()),
+            'tournaments_created' => Tournament::count(),
+            'matches_scored' => FixtureMatch::where('status', 'completed')->count(),
+            'play_sessions' => PlaySession::count(),
         ]);
     }
 
@@ -84,6 +84,27 @@ class PublicContentController extends Controller
     public function playSessions(): JsonResponse
     {
         return response()->json(['data' => PlaySession::orderBy('starts_at')->get()]);
+    }
+
+    public function verifyCertificate(string $code): JsonResponse
+    {
+        $cert = Certificate::where('verification_code', strtoupper(trim($code)))->firstOrFail();
+        $tournament = Tournament::find($cert->tournament_id);
+
+        return response()->json([
+            'data' => [
+                'verification_code' => $cert->verification_code,
+                'recipient_name' => $cert->recipient_name,
+                'achievement' => $cert->achievement,
+                'issued_at' => $cert->issued_at,
+                'tournament' => $tournament ? [
+                    'title' => $tournament->title,
+                    'slug' => $tournament->slug,
+                    'sport' => $tournament->sport,
+                    'city' => $tournament->city,
+                ] : null,
+            ],
+        ]);
     }
 
     public function certificatePdf(string $code)

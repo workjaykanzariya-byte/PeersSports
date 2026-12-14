@@ -40,6 +40,7 @@ export function Footer() {
               <li><Link href="/auctions" className="hover:text-white">Player auctions</Link></li>
               <li><Link href="/features" className="hover:text-white">Features</Link></li>
               <li><Link href="/marketplace/join" className="hover:text-white">Join {SITE.name} Crew</Link></li>
+              <li><Link href="/certificates" className="hover:text-white">Verify Certificate</Link></li>
               <li><Link href="/demo" className="hover:text-white">Book a demo</Link></li>
               <li><Link href="/help" className="hover:text-white">Help centre</Link></li>
             </ul>

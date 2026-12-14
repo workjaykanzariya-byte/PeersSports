@@ -8,9 +8,13 @@ export type SportSlug =
   | 'squash'
   | 'kabaddi'
   | 'padel'
-  | 'carrom';
+  | 'carrom'
+  | 'volleyball'
+  | 'basketball'
+  | 'chess'
+  | 'race-sports';
 
-export type TournamentStatus = 'live' | 'upcoming' | 'recent' | 'draft';
+export type TournamentStatus = 'live' | 'upcoming' | 'recent' | 'completed' | 'draft';
 export type TournamentFormat = 'knockout' | 'round_robin' | 'group_knockout';
 
 export interface Organisation {

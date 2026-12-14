@@ -1,47 +1,146 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
 import { api, setAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
 
-export default function SignInPage() {
+function SignInInner() {
   const router = useRouter();
+  const params = useSearchParams();
+  const qc = useQueryClient();
+  const redirectTo = params.get('redirect') || '/publish';
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [err, setErr] = useState<string | null>(null);
+  const [googleToken, setGoogleToken] = useState('');
+  const [showGoogleInput, setShowGoogleInput] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
+    if (!email.trim()) return setErr('Email is required.');
+    if (!password) return setErr('Password is required.');
     try {
       const res = await api.post<{ token: string }>('/auth/login', { email, password });
       setAuthToken(res.token);
-      router.push('/dashboard');
+      qc.invalidateQueries({ queryKey: ['auth-me'] });
+      router.push(redirectTo);
     } catch (e: any) {
       setErr(e?.message || 'Invalid credentials');
     }
   }
 
+  async function submitGoogle(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    try {
+      const res = await api.post<{ token: string }>('/auth/google', { id_token: googleToken });
+      setAuthToken(res.token);
+      qc.invalidateQueries({ queryKey: ['auth-me'] });
+      router.push(redirectTo);
+    } catch (e: any) {
+      setErr(e?.message || 'Google sign-in failed.');
+    }
+  }
+
   return (
-    <div className="bg-[#F8FAFC] min-h-[80vh] py-16">
-      <div className="shell max-w-md">
-        <div className="rounded-2xl border border-[#DDE3EE] bg-white p-8 shadow-sm space-y-5">
+    <div className="bg-[#F8FAFC] min-h-[80vh] py-12 px-4">
+      <div className="mx-auto max-w-md rounded-2xl border border-[#DDE3EE] bg-white p-6 sm:p-8 shadow-sm space-y-5">
+        <div>
           <h1 className="text-2xl font-semibold text-[#0F172A]">Sign in to Peers Sports</h1>
-          {err && <div className="rounded-xl bg-rose-50 p-3 text-xs text-[#E11D48]">{err}</div>}
-          <form onSubmit={submit} className="space-y-4">
-            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
-            <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
-            <GalaxyButton type="submit" variant="gradient" size="default" className="w-full">
-              Sign in
-            </GalaxyButton>
-          </form>
-          <p className="text-xs text-[#64748B] text-center">
-            New here? <Link href="/sign-up" className="font-semibold text-[#1D4ED8]">Create an account</Link>
-          </p>
+          <p className="mt-1 text-xs text-[#64748B]">You will be returned to {redirectTo} after signing in.</p>
         </div>
+
+        {err && <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-[#E11D48]">{err}</div>}
+
+        <form onSubmit={submit} className="space-y-4">
+          <div>
+            <label htmlFor="signin-email" className="block text-xs font-semibold text-[#0F172A]">
+              Email <span className="text-[#E11D48]">*</span>
+            </label>
+            <input
+              id="signin-email"
+              required
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm text-[#0F172A] focus:ring-2 focus:ring-[#1D4ED8]"
+            />
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between">
+              <label htmlFor="signin-password" className="block text-xs font-semibold text-[#0F172A]">
+                Password <span className="text-[#E11D48]">*</span>
+              </label>
+              <Link href="/forgot-password" className="text-xs font-medium text-[#1D4ED8] hover:underline">
+                Forgot password?
+              </Link>
+            </div>
+            <input
+              id="signin-password"
+              required
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm text-[#0F172A] focus:ring-2 focus:ring-[#1D4ED8]"
+            />
+          </div>
+
+          <GalaxyButton type="submit" variant="gradient" size="default" className="w-full">
+            Sign in
+          </GalaxyButton>
+        </form>
+
+        <div className="border-t border-[#E2E8F0] pt-4 space-y-3">
+          <button
+            type="button"
+            onClick={() => setShowGoogleInput((v) => !v)}
+            className="w-full h-11 rounded-full border border-[#DDE3EE] bg-white text-sm font-semibold text-[#0F172A] hover:border-[#1D4ED8]"
+          >
+            Continue with Google
+          </button>
+          {showGoogleInput && (
+            <form onSubmit={submitGoogle} className="space-y-2">
+              <label htmlFor="google-token" className="block text-xs font-medium text-[#64748B]">
+                Google ID Token <span className="text-[#E11D48]">*</span>
+              </label>
+              <input
+                id="google-token"
+                required
+                value={googleToken}
+                onChange={(e) => setGoogleToken(e.target.value)}
+                placeholder="Paste Google OAuth ID token"
+                className="h-11 w-full rounded-xl border border-[#8190A7] px-3 text-xs"
+              />
+              <button type="submit" className="w-full rounded-full bg-[#0F172A] py-2 text-xs font-semibold text-white">
+                Verify Google Token
+              </button>
+            </form>
+          )}
+        </div>
+
+        <p className="text-xs text-[#64748B] text-center">
+          New here?{' '}
+          <Link href={`/sign-up?redirect=${encodeURIComponent(redirectTo)}`} className="font-semibold text-[#1D4ED8]">
+            Create an account
+          </Link>
+        </p>
       </div>
     </div>
+  );
+}
+
+export default function SignInPage() {
+  return (
+    <Suspense fallback={<div className="shell py-16 text-sm text-[#64748B]">Loading...</div>}>
+      <SignInInner />
+    </Suspense>
   );
 }

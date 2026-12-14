@@ -1,68 +1,107 @@
 'use client';
 
-import { use } from 'react';
+import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { MapPin, Users } from 'lucide-react';
-import { api } from '@/lib/api/client';
+import { MapPin, Users, Trophy } from 'lucide-react';
+import { api, getAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { EmptyState, ErrorRetry } from '@/components/ui/StateViews';
 import type { Organisation, Tournament } from '@/lib/api/types';
 
 export default function OrganisationDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const { data, isLoading, refetch } = useQuery({
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    setSignedIn(Boolean(getAuthToken()));
+  }, []);
+
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['org', slug],
     queryFn: () =>
-      api.get<{ data: Organisation & { tournaments?: Tournament[] } }>(`/organisations/${slug}`),
+      api.get<{
+        data: Organisation & {
+          banner_url?: string | null;
+          tournaments?: Tournament[];
+          is_member?: boolean;
+          my_role?: string | null;
+        };
+      }>(`/organisations/${slug}`),
   });
 
   const org = data?.data;
 
-  async function follow() {
-    try {
+  async function toggleJoin() {
+    if (!org) return;
+    if (org.is_member) {
+      await api.del(`/organisations/${slug}/leave`);
+    } else {
       await api.post(`/organisations/${slug}/follow`);
-      refetch();
-    } catch {
-      alert('Please sign in to follow this organisation.');
     }
+    refetch();
   }
 
-  if (isLoading) return <div className="shell py-16"><div className="h-48 animate-pulse rounded-2xl bg-slate-100" /></div>;
-  if (!org) return <div className="shell py-16">Organisation not found</div>;
+  if (isLoading) return <div className="shell py-12"><div className="h-56 animate-pulse rounded-2xl bg-slate-100" /></div>;
+  if (isError) return <div className="shell py-12"><ErrorRetry onRetry={() => refetch()} /></div>;
+  if (!org) return <div className="shell py-12"><EmptyState title="Organisation not found" ctaLabel="Browse Organisations" ctaHref="/publish" /></div>;
 
   return (
-    <div className="bg-[#F8FAFC] min-h-screen py-12">
-      <div className="shell space-y-8">
-        <div className="rounded-2xl border border-[#DDE3EE] bg-white p-8 shadow-sm flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
+    <div className="bg-[#F8FAFC] min-h-screen pb-14">
+      {org.banner_url ? (
+        <div className="h-48 w-full bg-cover bg-center" style={{ backgroundImage: `url(${org.banner_url})` }} />
+      ) : (
+        <div className="h-32 w-full bg-gradient-to-r from-[#050B17] via-[#1D4ED8] to-[#E11D48]" />
+      )}
+
+      <div className="shell -mt-10 space-y-8">
+        <div className="rounded-2xl border border-[#DDE3EE] bg-white p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="space-y-2">
             <span className="brand-pill">{org.sport_focus}</span>
-            <h1 className="mt-3 text-3xl font-semibold text-[#0F172A]">{org.name}</h1>
-            <p className="mt-2 text-sm text-[#64748B] max-w-2xl">{org.description}</p>
-            <div className="mt-4 flex gap-5 text-xs text-[#64748B]">
+            <h1 className="text-2xl font-semibold text-[#0F172A] sm:text-3xl">{org.name}</h1>
+            {org.description && <p className="text-sm text-[#64748B] max-w-2xl">{org.description}</p>}
+            <div className="flex flex-wrap gap-5 pt-1 text-xs text-[#64748B]">
               <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" /> {org.city}</span>
               <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" /> {org.members_count} members</span>
+              <span className="inline-flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> {org.tournaments_count ?? org.tournaments?.length ?? 0} tournaments</span>
             </div>
           </div>
-          <GalaxyButton variant="gradient" size="sm" onClick={follow}>
-            Follow / Join Club
-          </GalaxyButton>
+
+          <div className="flex flex-wrap gap-2">
+            {!signedIn ? (
+              <GalaxyButton href={`/sign-in?redirect=${encodeURIComponent(`/c/${slug}`)}`} variant="gradient" size="sm">
+                Sign in to join
+              </GalaxyButton>
+            ) : org.my_role === 'owner' ? (
+              <GalaxyButton href={`/publish/organisation/${slug}/members`} variant="gradient" size="sm">
+                Manage Members
+              </GalaxyButton>
+            ) : (
+              <GalaxyButton variant={org.is_member ? 'white-gradient' : 'gradient'} size="sm" onClick={toggleJoin}>
+                {org.is_member ? 'Leave Club' : 'Join Club'}
+              </GalaxyButton>
+            )}
+          </div>
         </div>
 
         <div className="space-y-4">
           <h2 className="text-xl font-semibold text-[#0F172A]">Tournaments by {org.name}</h2>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            {(org.tournaments ?? []).map((t) => (
-              <Link
-                key={t.id}
-                href={`/tournaments/${t.slug}`}
-                className="rounded-2xl border border-[#DDE3EE] bg-white p-5 shadow-sm hover:border-[#1D4ED8]"
-              >
-                <div className="text-xs font-semibold uppercase text-[#1D4ED8]">{t.sport}</div>
-                <div className="mt-2 font-semibold text-[#0F172A]">{t.title}</div>
-                <div className="mt-1 text-xs text-[#64748B]">{t.city}</div>
-              </Link>
-            ))}
-          </div>
+          {(org.tournaments ?? []).length === 0 ? (
+            <EmptyState title="No tournaments published yet" />
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+              {org.tournaments!.map((t) => (
+                <Link
+                  key={t.id}
+                  href={`/tournaments/${t.slug}`}
+                  className="rounded-2xl border border-[#DDE3EE] bg-white p-5 shadow-sm hover:border-[#1D4ED8]"
+                >
+                  <div className="text-xs font-semibold uppercase text-[#1D4ED8]">{t.sport}</div>
+                  <div className="mt-2 font-semibold text-[#0F172A]">{t.title}</div>
+                  <div className="mt-1 text-xs text-[#64748B]">{t.city}</div>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

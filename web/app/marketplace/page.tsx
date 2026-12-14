@@ -11,8 +11,8 @@ const ROLES = [
   { key: '', label: 'All Roles' },
   { key: 'scorer', label: 'Scorers' },
   { key: 'umpire', label: 'Umpires / Referees' },
-  { key: 'commentator', label: 'Commentators' },
   { key: 'streamer', label: 'Streamers' },
+  { key: 'commentator', label: 'Commentators (Soon)' },
 ];
 
 export default function MarketplacePage() {

@@ -1,0 +1,25 @@
+-- Peers Sports — Phase 2 Additive PostgreSQL 15+ Migration
+-- Run in Adminer -> PeersSports -> public -> SQL command
+
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS accept_registrations BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS registration_opens_at TIMESTAMP NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS squad_size INTEGER NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS custom_questions JSONB NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS country VARCHAR(80) NOT NULL DEFAULT 'India';
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS map_url VARCHAR(500) NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS currency VARCHAR(10) NOT NULL DEFAULT 'INR';
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS fee_note VARCHAR(500) NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS prize_pool VARCHAR(255) NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS payment_method VARCHAR(40) NOT NULL DEFAULT 'free';
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS payment_notes TEXT NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS rulebook_url VARCHAR(500) NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS whatsapp_url VARCHAR(500) NULL;
+ALTER TABLE tournaments ADD COLUMN IF NOT EXISTS contact VARCHAR(255) NULL;
+
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS pass_type VARCHAR(40) NOT NULL DEFAULT 'team';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS pass_code VARCHAR(32) NULL;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS checked_in_at TIMESTAMP NULL;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS answers JSONB NULL;
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_proof_url VARCHAR(500) NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS registrations_pass_code_unique ON registrations(pass_code);
