@@ -1792,17 +1792,7 @@ svg.lucide[class*="text-[#FB7185]"] {
   color: #FB7185 !important;
 }
 
-/* Ensure cards, badges and light containers retain vibrant brand/icon color */
-.bg-white svg.lucide,
-[class*="bg-white"] svg.lucide,
-[class*="from-[#f8f9fe]"] svg.lucide,
-[class*="bg-[#f8f9fe]"] svg.lucide,
-[class*="bg-blue-50"] svg.lucide,
-[class*="bg-slate-50"] svg.lucide {
-  stroke: #1D4ED8;
-  stroke: url(#brandIconGrad) !important;
-  color: #1D4ED8 !important;
-}
+/* Light container Lucide icons inherit currentColor cleanly */
 
 /* Ensure explicit colored icons inside cards & light controls retain their designated palette */
 [class*="text-emerald-"] > svg.lucide,
