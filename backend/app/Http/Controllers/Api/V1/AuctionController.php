@@ -218,7 +218,7 @@ class AuctionController extends Controller
         }
         if ($orgId) {
             $org = Organisation::find($orgId);
-            if ($org && OrganisationPermission::hasRole($org, $user, 'admin')) {
+            if ($org && OrganisationPermission::hasAtLeast($org, $user, 'admin')) {
                 return true;
             }
         }
