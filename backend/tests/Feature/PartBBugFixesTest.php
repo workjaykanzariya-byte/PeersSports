@@ -298,4 +298,54 @@ class PartBBugFixesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.current_player_id', $p2->id);
     }
+
+    public function test_bug8_place_bid_duplicate_idempotency_returns_full_body_with_auction(): void
+    {
+        $owner = User::factory()->create(['handle' => 'auc8', 'athlete_id' => 'PS-AUC008']);
+        $auction = Auction::create([
+            'organizer_id' => $owner->id,
+            'title' => 'Idem Auction',
+            'slug' => 'idem-auction',
+            'sport' => 'cricket',
+            'city' => 'Surat',
+            'starts_at' => now(),
+            'status' => 'live',
+            'team_purse' => 1000000,
+            'min_squad_size' => 1,
+            'max_squad_size' => 15,
+            'bid_timer_seconds' => 20,
+        ]);
+        $team = \App\Models\AuctionTeam::create([
+            'auction_id' => $auction->id,
+            'owner_user_id' => $owner->id,
+            'name' => 'Surat Kings',
+            'short_code' => 'SKG',
+            'initial_purse' => 1000000,
+            'remaining_purse' => 1000000,
+        ]);
+        \App\Models\AuctionPlayer::create([
+            'auction_id' => $auction->id,
+            'name' => 'Star Player',
+            'role' => 'All-Rounder',
+            'base_price' => 20000,
+            'approved' => true,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($owner, 'sanctum');
+        $this->postJson("/api/v1/auctions/{$auction->id}/next-player")->assertOk();
+
+        $first = $this->postJson("/api/v1/auctions/{$auction->id}/bid", [
+            'team_id' => $team->id,
+            'idempotency_key' => 'same-key-123',
+        ])->assertOk()->assertJsonPath('duplicate', false)->assertJsonStructure(['bid', 'auction', 'duplicate']);
+
+        $second = $this->postJson("/api/v1/auctions/{$auction->id}/bid", [
+            'team_id' => $team->id,
+            'idempotency_key' => 'same-key-123',
+        ])->assertOk()->assertJsonPath('duplicate', true)->assertJsonStructure(['bid', 'auction', 'duplicate']);
+
+        $this->assertEquals($first->json('bid.id'), $second->json('bid.id'));
+        $this->assertEquals($first->json('auction.current_bid'), $second->json('auction.current_bid'));
+    }
 }

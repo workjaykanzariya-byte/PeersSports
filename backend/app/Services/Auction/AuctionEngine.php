@@ -25,7 +25,8 @@ class AuctionEngine
             if ($idempotencyKey) {
                 $existing = AuctionBid::where('idempotency_key', $idempotencyKey)->first();
                 if ($existing) {
-                    return ['bid' => $existing, 'duplicate' => true];
+                    $fresh = Auction::with(['teams', 'currentPlayer'])->findOrFail($auctionId);
+                    return ['bid' => $existing, 'auction' => $fresh, 'duplicate' => true];
                 }
             }
 
