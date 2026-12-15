@@ -116,14 +116,32 @@ class AuctionEngine
     {
         return DB::transaction(function () use ($auctionId, $overrideTeamId, $actorUserId) {
             $auction = Auction::lockForUpdate()->findOrFail($auctionId);
-            $player = AuctionPlayer::lockForUpdate()->findOrFail($auction->current_player_id);
+            if (! $auction->current_player_id) {
+                throw ValidationException::withMessages(['player' => 'No active player on the block.']);
+            }
+
+            $player = AuctionPlayer::lockForUpdate()
+                ->where('auction_id', $auction->id)
+                ->findOrFail($auction->current_player_id);
+
+            if ($player->status !== 'live') {
+                throw ValidationException::withMessages(['player' => 'Only a live player can be marked sold.']);
+            }
+
             $winningTeamId = $overrideTeamId ?? $auction->leading_team_id;
 
             if (! $winningTeamId) {
                 throw ValidationException::withMessages(['team' => 'No leading team to sell player to.']);
             }
 
-            $team = AuctionTeam::lockForUpdate()->findOrFail($winningTeamId);
+            $team = AuctionTeam::lockForUpdate()
+                ->where('auction_id', $auction->id)
+                ->findOrFail($winningTeamId);
+
+            if ($team->players_count >= $auction->max_squad_size) {
+                throw ValidationException::withMessages(['squad' => "{$team->name} has reached max squad size."]);
+            }
+
             $soldPrice = (int) ($auction->current_bid ?? $player->base_price);
 
             if ($soldPrice > $team->remaining_purse) {
@@ -201,14 +219,26 @@ class AuctionEngine
         });
     }
 
-    public function nextPlayer(int $auctionId, ?int $playerId = null, ?int $actorUserId = null): Auction
+    public function nextPlayer(int $auctionId, ?int $playerId = null, ?int $actorUserId = null, bool $force = false): Auction
     {
-        return DB::transaction(function () use ($auctionId, $playerId, $actorUserId) {
+        return DB::transaction(function () use ($auctionId, $playerId, $actorUserId, $force) {
             $auction = Auction::lockForUpdate()->findOrFail($auctionId);
+
+            if (! $force && $auction->current_player_id && ($auction->current_bid !== null || $auction->leading_team_id !== null)) {
+                throw ValidationException::withMessages([
+                    'player' => 'Cannot move to next player while a bid is open.',
+                ]);
+            }
+
+            if ($force && $auction->current_player_id) {
+                AuctionPlayer::where('id', $auction->current_player_id)
+                    ->where('status', 'live')
+                    ->update(['status' => 'pending']);
+            }
 
             $query = AuctionPlayer::where('auction_id', $auction->id)->where('approved', true);
             $player = $playerId
-                ? $query->findOrFail($playerId)
+                ? $query->where('status', $force ? '!=' : '=', $force ? 'sold' : 'pending')->findOrFail($playerId)
                 : $query->where('status', 'pending')->orderBy('id')->first();
 
             if (! $player) {

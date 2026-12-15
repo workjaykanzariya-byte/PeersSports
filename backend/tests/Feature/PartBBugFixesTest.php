@@ -239,4 +239,63 @@ class PartBBugFixesTest extends TestCase
             ->assertCreated()
             ->assertJsonStructure(['url', 'path']);
     }
+
+    public function test_bug7_auction_sold_and_next_player_validate_state(): void
+    {
+        $owner = User::factory()->create(['handle' => 'auc7', 'athlete_id' => 'PS-AUC007']);
+        $auction = Auction::create([
+            'organizer_id' => $owner->id,
+            'title' => 'State Auction',
+            'slug' => 'state-auction',
+            'sport' => 'cricket',
+            'city' => 'Surat',
+            'starts_at' => now(),
+            'status' => 'live',
+            'team_purse' => 1000000,
+            'min_squad_size' => 1,
+            'max_squad_size' => 15,
+            'bid_timer_seconds' => 20,
+        ]);
+        $team = \App\Models\AuctionTeam::create([
+            'auction_id' => $auction->id,
+            'owner_user_id' => $owner->id,
+            'name' => 'Surat Royals',
+            'short_code' => 'SUR',
+            'initial_purse' => 1000000,
+            'remaining_purse' => 1000000,
+        ]);
+        $p1 = \App\Models\AuctionPlayer::create([
+            'auction_id' => $auction->id,
+            'name' => 'Player One',
+            'role' => 'Batter',
+            'base_price' => 10000,
+            'approved' => true,
+            'status' => 'pending',
+        ]);
+        $p2 = \App\Models\AuctionPlayer::create([
+            'auction_id' => $auction->id,
+            'name' => 'Player Two',
+            'role' => 'Bowler',
+            'base_price' => 10000,
+            'approved' => true,
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($owner, 'sanctum');
+
+        // Cannot markSold with no active player
+        $this->postJson("/api/v1/auctions/{$auction->id}/sold")->assertStatus(422);
+
+        // Put p1 live & place a bid
+        $this->postJson("/api/v1/auctions/{$auction->id}/next-player")->assertOk();
+        $this->postJson("/api/v1/auctions/{$auction->id}/bid", ['team_id' => $team->id])->assertOk();
+
+        // Cannot move to next player while bid is open without force
+        $this->postJson("/api/v1/auctions/{$auction->id}/next-player")->assertStatus(422);
+
+        // Force moves to p2
+        $this->postJson("/api/v1/auctions/{$auction->id}/next-player", ['player_id' => $p2->id, 'force' => true])
+            ->assertOk()
+            ->assertJsonPath('data.current_player_id', $p2->id);
+    }
 }

@@ -148,7 +148,8 @@ class AuctionController extends Controller
     {
         $this->authorizeControl(Auction::findOrFail($id), $request->user());
         $playerId = $request->input('player_id');
-        $auction = $this->engine->nextPlayer($id, $playerId ? (int) $playerId : null, $request->user()?->id);
+        $force = $request->boolean('force', false);
+        $auction = $this->engine->nextPlayer($id, $playerId ? (int) $playerId : null, $request->user()?->id, $force);
         return response()->json(['data' => $auction]);
     }
 
@@ -204,6 +205,9 @@ class AuctionController extends Controller
     {
         if (! $user) {
             return false;
+        }
+        if ((int) $auction->organizer_id === (int) $user->id) {
+            return true;
         }
         $isConductor = DB::table('auction_conductors')
             ->where('auction_id', $auction->id)
