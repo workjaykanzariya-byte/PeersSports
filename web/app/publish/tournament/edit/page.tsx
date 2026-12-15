@@ -11,6 +11,8 @@ import { EmptyState, ErrorRetry } from '@/components/ui/StateViews';
 function EditTournamentInner() {
   const sp = useSearchParams();
   const slug = sp.get('slug') || '';
+  const stepParam = Number(sp.get('step') || '1');
+  const initialStep = Number.isFinite(stepParam) ? Math.max(0, Math.min(4, stepParam - 1)) : 0;
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['edit-tournament', slug],
@@ -35,7 +37,7 @@ function EditTournamentInner() {
           <span className="brand-pill">Edit Tournament</span>
           <h1 className="mt-2 text-2xl font-semibold text-[#0F172A] sm:text-3xl">Edit {data.data.title}</h1>
         </div>
-        <TournamentForm mode="edit" initial={data.data} />
+        <TournamentForm mode="edit" initial={data.data} initialStep={initialStep} />
       </div>
     </div>
   );

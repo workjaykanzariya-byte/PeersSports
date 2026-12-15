@@ -7,9 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Auction;
 use App\Models\AuctionEvent;
 use App\Models\AuctionPlayer;
+use App\Models\AuctionTeam;
+use App\Models\Organisation;
+use App\Models\Tournament;
 use App\Services\Auction\AuctionEngine;
+use App\Services\OrganisationPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class AuctionController extends Controller
@@ -31,13 +36,28 @@ class AuctionController extends Controller
         return response()->json(['data' => $query->latest('starts_at')->get()]);
     }
 
-    public function show(string $slug): JsonResponse
+    public function show(Request $request, string $slug): JsonResponse
     {
         $auction = Auction::where('slug', $slug)
             ->with(['teams.players', 'players', 'currentPlayer', 'events' => fn ($q) => $q->latest('id')->limit(30)])
             ->firstOrFail();
 
-        return response()->json(['data' => $auction]);
+        $user = $request->user('sanctum');
+        $canControl = $user ? $this->canControlAuction($auction, $user) : false;
+        $ownedTeamIds = $user
+            ? AuctionTeam::where('auction_id', $auction->id)->where('owner_user_id', $user->id)->pluck('id')->values()
+            : collect();
+
+        return response()->json([
+            'data' => [
+                ...$auction->toArray(),
+                'permissions' => [
+                    'can_control' => $canControl,
+                    'is_team_owner' => $ownedTeamIds->isNotEmpty(),
+                    'owned_team_ids' => $ownedTeamIds,
+                ],
+            ],
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -110,6 +130,9 @@ class AuctionController extends Controller
             'idempotency_key' => 'nullable|string|max:100',
         ]);
 
+        $auction = Auction::findOrFail($id);
+        $this->authorizeBidder($auction, $request->user(), (int) $data['team_id']);
+
         $result = $this->engine->placeBid(
             $id,
             (int) $data['team_id'],
@@ -123,6 +146,7 @@ class AuctionController extends Controller
 
     public function nextPlayer(Request $request, int $id): JsonResponse
     {
+        $this->authorizeControl(Auction::findOrFail($id), $request->user());
         $playerId = $request->input('player_id');
         $auction = $this->engine->nextPlayer($id, $playerId ? (int) $playerId : null, $request->user()?->id);
         return response()->json(['data' => $auction]);
@@ -130,6 +154,7 @@ class AuctionController extends Controller
 
     public function sold(Request $request, int $id): JsonResponse
     {
+        $this->authorizeControl(Auction::findOrFail($id), $request->user());
         $overrideTeamId = $request->input('team_id');
         $auction = $this->engine->markSold($id, $overrideTeamId ? (int) $overrideTeamId : null, $request->user()?->id);
         return response()->json(['data' => $auction]);
@@ -137,12 +162,14 @@ class AuctionController extends Controller
 
     public function unsold(Request $request, int $id): JsonResponse
     {
+        $this->authorizeControl(Auction::findOrFail($id), $request->user());
         $auction = $this->engine->markUnsold($id, $request->user()?->id);
         return response()->json(['data' => $auction]);
     }
 
     public function undo(Request $request, int $id): JsonResponse
     {
+        $this->authorizeControl(Auction::findOrFail($id), $request->user());
         $auction = $this->engine->undoLastBid($id, $request->user()?->id);
         return response()->json(['data' => $auction]);
     }
@@ -150,6 +177,7 @@ class AuctionController extends Controller
     public function togglePause(Request $request, int $id): JsonResponse
     {
         $auction = Auction::findOrFail($id);
+        $this->authorizeControl($auction, $request->user());
         $nextStatus = $auction->status === 'paused' ? 'live' : 'paused';
         $auction->update(['status' => $nextStatus]);
 
@@ -165,9 +193,56 @@ class AuctionController extends Controller
         return response()->json(['data' => $auction->fresh()]);
     }
 
-    public function importToTournament(int $id): JsonResponse
+    public function importToTournament(Request $request, int $id): JsonResponse
     {
+        $this->authorizeControl(Auction::findOrFail($id), $request->user());
         $count = $this->engine->importSquadsToTournament($id);
         return response()->json(['imported_teams' => $count]);
+    }
+
+    private function canControlAuction(Auction $auction, $user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+        $isConductor = DB::table('auction_conductors')
+            ->where('auction_id', $auction->id)
+            ->where('user_id', $user->id)
+            ->exists();
+        if ($isConductor) {
+            return true;
+        }
+        $orgId = $auction->organisation_id;
+        if (! $orgId && $auction->tournament_id) {
+            $orgId = Tournament::where('id', $auction->tournament_id)->value('organisation_id');
+        }
+        if ($orgId) {
+            $org = Organisation::find($orgId);
+            if ($org && OrganisationPermission::hasRole($org, $user, 'admin')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function authorizeControl(Auction $auction, $user): void
+    {
+        if (! $this->canControlAuction($auction, $user)) {
+            abort(403, 'Only organisation Owner/Admin or an assigned conductor can control this auction.');
+        }
+    }
+
+    private function authorizeBidder(Auction $auction, $user, int $teamId): void
+    {
+        if ($this->canControlAuction($auction, $user)) {
+            return;
+        }
+        $ownsTeam = $user && AuctionTeam::where('auction_id', $auction->id)
+            ->where('id', $teamId)
+            ->where('owner_user_id', $user->id)
+            ->exists();
+        if (! $ownsTeam) {
+            abort(403, 'Only assigned team owners or auction conductors can place bids for this team.');
+        }
     }
 }

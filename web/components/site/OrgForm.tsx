@@ -59,7 +59,7 @@ export function OrgForm({
   const [type, setType] = useState(initial?.type || ORG_TYPES[2]);
   const [city, setCity] = useState(initial?.city || '');
   const [description, setDescription] = useState(initial?.description || '');
-  const [sports, setSports] = useState<string[]>(initial?.sports || ['Cricket']);
+  const [sports, setSports] = useState<string[]>(initial?.sports ?? []);
   const [logoUrl, setLogoUrl] = useState(initial?.logo_url || '');
   const [bannerUrl, setBannerUrl] = useState(initial?.banner_url || '');
   const [uploadingLogo, setUploadingLogo] = useState(false);

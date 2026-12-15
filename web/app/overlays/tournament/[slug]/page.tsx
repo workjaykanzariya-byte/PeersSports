@@ -10,11 +10,23 @@ function OverlayCanvas({ slug }: { slug: string }) {
   const sp = useSearchParams();
   const type = sp.get('type') || 'match';
 
-  const { data } = useQuery({
+  const { data, isLoading, isError } = useQuery({
     queryKey: ['overlay-feed', slug],
     queryFn: () => api.get<any>(`/tournaments/${slug}/overlay`),
     refetchInterval: 5000,
+    retry: false,
   });
+
+  if (isLoading) return <div className="min-h-screen bg-transparent" />;
+  if (isError || !data?.tournament) {
+    return (
+      <div className="min-h-screen bg-transparent p-6 flex items-end justify-start">
+        <div className="rounded-2xl border border-white/20 bg-[#050B17]/95 px-5 py-4 text-sm text-white">
+          Tournament overlay not found.
+        </div>
+      </div>
+    );
+  }
 
   const t = data?.tournament;
   const s = data?.settings;

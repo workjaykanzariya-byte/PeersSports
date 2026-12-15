@@ -1,8 +1,9 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Copy, QrCode, Trash2, UserPlus } from 'lucide-react';
+import QRCode from 'qrcode';
 import { api } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
 import { RequireAuth } from '@/components/site/RequireAuth';
@@ -24,7 +25,18 @@ export default function OrgMembersPage({ params }: { params: Promise<{ slug: str
   const [identifier, setIdentifier] = useState('');
   const [newRole, setNewRole] = useState('member');
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [inviteQr, setInviteQr] = useState<string>('');
   const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!inviteUrl) {
+      setInviteQr('');
+      return;
+    }
+    QRCode.toDataURL(inviteUrl, { width: 160, margin: 1 })
+      .then(setInviteQr)
+      .catch(() => setInviteQr(''));
+  }, [inviteUrl]);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['org-members', slug, q, roleFilter],
@@ -130,11 +142,13 @@ export default function OrgMembersPage({ params }: { params: Promise<{ slug: str
               <div className="font-semibold text-[#0F172A]">Shareable Invite Link</div>
               <div className="text-[#1D4ED8]">{inviteUrl}</div>
             </div>
-            <img
-              src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(inviteUrl)}`}
-              alt="Invite QR Code"
-              className="h-24 w-24 rounded-xl border border-[#DDE3EE] bg-white p-1"
-            />
+            {inviteQr && (
+              <img
+                src={inviteQr}
+                alt="Invite QR Code"
+                className="h-24 w-24 rounded-xl border border-[#DDE3EE] bg-white p-1"
+              />
+            )}
           </div>
         )}
 

@@ -32,12 +32,24 @@ export default function DemoPage() {
         <span className="brand-pill">Book a Demo</span>
         <h1 className="mt-3 text-3xl font-semibold text-[#0F172A]">Schedule a 20-Minute Demo</h1>
         <p className="mt-2 text-sm text-[#64748B]">
-          See how Peers Sports powers tournaments, Razorpay collections, live scoring, and player auctions.
+          See how Peers Sports powers tournaments, registrations, live scoring, and player auctions.
         </p>
 
         {done ? (
-          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-900">
-            Demo request received! Our team will reach out shortly.
+          <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-900 space-y-4">
+            <p className="text-sm font-medium">Demo request received! Our team will reach out shortly.</p>
+            {process.env.NEXT_PUBLIC_DEMO_CALENDAR_URL && (
+              <div>
+                <a
+                  href={process.env.NEXT_PUBLIC_DEMO_CALENDAR_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#0F172A] px-5 text-xs font-semibold text-white hover:bg-[#1D4ED8]"
+                >
+                  Pick a Google Calendar Slot →
+                </a>
+              </div>
+            )}
           </div>
         ) : (
           <form onSubmit={submit} className="mt-6 rounded-2xl border border-[#DDE3EE] bg-white p-6 sm:p-8 shadow-sm space-y-4">

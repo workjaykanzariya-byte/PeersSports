@@ -42,6 +42,8 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
   const [passFood, setPassFood] = useState(false);
   const [passFee, setPassFee] = useState(0);
 
+  const [passOpensAt, setPassOpensAt] = useState('');
+  const [passClosesAt, setPassClosesAt] = useState('');
   const [autoApprove, setAutoApprove] = useState(false);
   const [emailOnSubmit, setEmailOnSubmit] = useState(true);
   const [qrOnApproval, setQrOnApproval] = useState(true);
@@ -67,6 +69,16 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
   const [matchLength, setMatchLength] = useState(45);
   const [parallel, setParallel] = useState(2);
   const [schedulePreview, setSchedulePreview] = useState<any[] | null>(null);
+  const [scheduleClashes, setScheduleClashes] = useState<string[]>([]);
+  const [playDays, setPlayDays] = useState<{ date: string; start_time: string; end_time: string }[]>([
+    { date: '', start_time: '09:00', end_time: '18:00' },
+  ]);
+  const [schedBreaks, setSchedBreaks] = useState<{ label: string; start_time: string; end_time: string }[]>([]);
+  const [editingMatchId, setEditingMatchId] = useState<number | null>(null);
+  const [editMatchA, setEditMatchA] = useState('');
+  const [editMatchB, setEditMatchB] = useState('');
+  const [editMatchCourt, setEditMatchCourt] = useState('');
+  const [editMatchTime, setEditMatchTime] = useState('');
   const [courtName, setCourtName] = useState('');
   const [dragMatchId, setDragMatchId] = useState<number | null>(null);
 
@@ -98,6 +110,12 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
   const [aucPlayerRole, setAucPlayerRole] = useState('All-Rounder');
   const [aucPlayerBase, setAucPlayerBase] = useState(10000);
   const [conductorEmail, setConductorEmail] = useState('');
+  const [cfgPurse, setCfgPurse] = useState(1000000);
+  const [cfgMinSquad, setCfgMinSquad] = useState(5);
+  const [cfgMaxSquad, setCfgMaxSquad] = useState(15);
+  const [cfgTimer, setCfgTimer] = useState(20);
+  const [cfgSlabs, setCfgSlabs] = useState('5000, 10000, 25000');
+  const [cfgRegFee, setCfgRegFee] = useState(0);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['manage-desk', slug],
@@ -113,6 +131,19 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
       setQrOnApproval(data.tournament.qr_pass_on_approval ?? true);
       setEmailOnRejection(data.tournament.email_on_rejection ?? true);
       setApprovalNote(data.tournament.approval_note || '');
+      if (data.tournament.start_date && playDays[0] && !playDays[0].date) {
+        setPlayDays([{ date: String(data.tournament.start_date).slice(0, 10), start_time: '09:00', end_time: '18:00' }]);
+      }
+    }
+    if (data?.auction) {
+      setCfgPurse(Number(data.auction.team_purse ?? 1000000));
+      setCfgMinSquad(Number(data.auction.min_squad_size ?? 5));
+      setCfgMaxSquad(Number(data.auction.max_squad_size ?? 15));
+      setCfgTimer(Number(data.auction.bid_timer_seconds ?? 20));
+      setCfgRegFee(Number(data.auction.player_registration_fee ?? 0));
+      if (Array.isArray(data.auction.increment_slabs) && data.auction.increment_slabs.length) {
+        setCfgSlabs(data.auction.increment_slabs.join(', '));
+      }
     }
     if (data?.overlay) {
       const o = data.overlay;
@@ -154,9 +185,20 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
   });
 
   function exportCsv() {
-    const header = ['ID', 'Name', 'Email', 'Phone', 'Category', 'Status', 'Payment', 'PassCode'];
+    const qLabels: string[] = (t.custom_questions ?? []).map((rawQ: any) =>
+      typeof rawQ === 'string' ? rawQ : String(rawQ?.label || '')
+    ).filter(Boolean);
+    const header = ['ID', 'Name', 'Email', 'Phone', 'Category', 'Status', 'Payment', 'PassCode', ...qLabels];
     const rows = filteredRegs.map((r) => [
-      r.id, r.participant_name, r.email, r.phone, r.category?.name || '', r.status, r.payment_status, r.pass_code || '',
+      r.id,
+      r.participant_name,
+      r.email,
+      r.phone,
+      r.category?.name || '',
+      r.status,
+      r.payment_status,
+      r.pass_code || '',
+      ...qLabels.map((lbl) => (r.answers && r.answers[lbl] !== undefined ? r.answers[lbl] : '')),
     ]);
     const csv = [header, ...rows].map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -319,6 +361,15 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                                   View payment proof
                                 </a>
                               )}
+                              {r.answers && Object.keys(r.answers).length > 0 && (
+                                <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-[#475569]">
+                                  {Object.entries(r.answers).map(([k, v]) => (
+                                    <span key={k} className="rounded bg-[#F1F5F9] px-2 py-0.5">
+                                      <strong>{k}:</strong> {String(v)}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                             <div className="flex flex-wrap gap-2 text-xs font-semibold">
                               <button
@@ -338,6 +389,7 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                               >
                                 Edit
                               </button>
+                              {r.status !== 'confirmed' && (
                               <button
                                 type="button"
                                 onClick={async () => {
@@ -348,6 +400,7 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                               >
                                 Approve
                               </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={async () => {
@@ -425,6 +478,8 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                           type: passType,
                           enabled: passEnabled,
                           capacity: passCapacity ? Number(passCapacity) : null,
+                          opens_at: passOpensAt || null,
+                          closes_at: passClosesAt || null,
                           fee: Number(passFee),
                           fee_text: passFeeText || null,
                           includes_food: passFood,
@@ -457,6 +512,14 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                       <div>
                         <label className="block text-xs font-semibold">Fee Text</label>
                         <input value={passFeeText} onChange={(e) => setPassFeeText(e.target.value)} placeholder="e.g. Early bird" className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold">Opens At</label>
+                        <input type="datetime-local" value={passOpensAt} onChange={(e) => setPassOpensAt(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold">Closes At</label>
+                        <input type="datetime-local" value={passClosesAt} onChange={(e) => setPassClosesAt(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
                       </div>
                       <div className="flex items-center gap-4 pt-5 text-xs">
                         <label className="flex items-center gap-1.5">
@@ -714,23 +777,54 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
               <div className="space-y-3">
                 <h2 className="text-lg font-semibold">Matches</h2>
                 {(t.fixtures ?? []).map((m: any) => (
-                  <div key={m.id} className="rounded-xl border border-[#DDE3EE] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
-                    <div>
-                      <div className="text-xs font-semibold text-[#1D4ED8]">{m.round_name} · #{m.match_number}</div>
-                      <div className="font-semibold">{m.participant_a_name} vs {m.participant_b_name}</div>
+                  <div key={m.id} className="rounded-xl border border-[#DDE3EE] p-4 space-y-3 text-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="text-xs font-semibold text-[#1D4ED8]">
+                          {m.round_name} · #{m.match_number} · {m.court_name || 'Unassigned'}
+                          {m.scheduled_at ? ` · ${new Date(m.scheduled_at).toLocaleString()}` : ''}
+                        </div>
+                        <div className="font-semibold">{m.participant_a_name} vs {m.participant_b_name}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingMatchId(editingMatchId === m.id ? null : m.id);
+                          setEditMatchA(m.participant_a_name || '');
+                          setEditMatchB(m.participant_b_name || '');
+                          setEditMatchCourt(m.court_name || 'Court 1');
+                          setEditMatchTime(m.scheduled_at ? String(m.scheduled_at).slice(0, 16) : '');
+                        }}
+                        className="rounded-full border border-[#DDE3EE] px-3 py-1 text-xs font-semibold hover:border-[#1D4ED8]"
+                      >
+                        {editingMatchId === m.id ? 'Close' : 'Edit Match'}
+                      </button>
                     </div>
-                    <input
-                      defaultValue={m.court_name || 'Court 1'}
-                      onBlur={async (e) => {
-                        await api.patch(`/tournaments/${slug}/manage/matches/${m.id}`, {
-                          court_name: e.target.value,
-                          participant_a_name: m.participant_a_name,
-                          participant_b_name: m.participant_b_name,
-                        });
-                        refetch();
-                      }}
-                      className="h-9 w-28 rounded-lg border border-[#8190A7] px-2 text-xs"
-                    />
+                    {editingMatchId === m.id && (
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          await api.patch(`/tournaments/${slug}/manage/matches/${m.id}`, {
+                            participant_a_name: editMatchA,
+                            participant_b_name: editMatchB,
+                            court_name: editMatchCourt,
+                            scheduled_at: editMatchTime || null,
+                          });
+                          setEditingMatchId(null);
+                          setMsg('Match updated!');
+                          refetch();
+                        }}
+                        className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-3 sm:grid-cols-4"
+                      >
+                        <input required value={editMatchA} onChange={(e) => setEditMatchA(e.target.value)} placeholder="Participant A" className="h-10 rounded-lg border border-[#8190A7] px-2.5 text-xs" />
+                        <input required value={editMatchB} onChange={(e) => setEditMatchB(e.target.value)} placeholder="Participant B" className="h-10 rounded-lg border border-[#8190A7] px-2.5 text-xs" />
+                        <input value={editMatchCourt} onChange={(e) => setEditMatchCourt(e.target.value)} placeholder="Court" className="h-10 rounded-lg border border-[#8190A7] px-2.5 text-xs" />
+                        <input type="datetime-local" value={editMatchTime} onChange={(e) => setEditMatchTime(e.target.value)} className="h-10 rounded-lg border border-[#8190A7] px-2.5 text-xs" />
+                        <div className="sm:col-span-4">
+                          <GalaxyButton type="submit" variant="gradient" size="sm">Save Match</GalaxyButton>
+                        </div>
+                      </form>
+                    )}
                   </div>
                 ))}
               </div>
@@ -753,18 +847,62 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                     <input type="number" min={1} value={parallel} onChange={(e) => setParallel(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
                   </div>
                 </div>
+
+                <div className="space-y-2 border-t border-[#E2E8F0] pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#0F172A]">Playing Days</span>
+                    <button
+                      type="button"
+                      onClick={() => setPlayDays((d) => [...d, { date: '', start_time: '09:00', end_time: '18:00' }])}
+                      className="text-xs font-semibold text-[#1D4ED8]"
+                    >
+                      + Add Playing Day
+                    </button>
+                  </div>
+                  {playDays.map((pd, i) => (
+                    <div key={i} className="grid grid-cols-3 gap-2">
+                      <input type="date" value={pd.date} onChange={(e) => setPlayDays((prev) => prev.map((x, idx) => idx === i ? { ...x, date: e.target.value } : x))} className="h-10 rounded-lg border border-[#8190A7] px-2 text-xs" />
+                      <input type="time" value={pd.start_time} onChange={(e) => setPlayDays((prev) => prev.map((x, idx) => idx === i ? { ...x, start_time: e.target.value } : x))} className="h-10 rounded-lg border border-[#8190A7] px-2 text-xs" />
+                      <input type="time" value={pd.end_time} onChange={(e) => setPlayDays((prev) => prev.map((x, idx) => idx === i ? { ...x, end_time: e.target.value } : x))} className="h-10 rounded-lg border border-[#8190A7] px-2 text-xs" />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2 border-t border-[#E2E8F0] pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-[#0F172A]">Breaks (Lunch / Maintenance)</span>
+                    <button
+                      type="button"
+                      onClick={() => setSchedBreaks((b) => [...b, { label: 'Lunch Break', start_time: '13:00', end_time: '14:00' }])}
+                      className="text-xs font-semibold text-[#1D4ED8]"
+                    >
+                      + Add Break
+                    </button>
+                  </div>
+                  {schedBreaks.map((br, i) => (
+                    <div key={i} className="grid grid-cols-3 gap-2">
+                      <input value={br.label} onChange={(e) => setSchedBreaks((prev) => prev.map((x, idx) => idx === i ? { ...x, label: e.target.value } : x))} placeholder="Break label" className="h-10 rounded-lg border border-[#8190A7] px-2 text-xs" />
+                      <input type="time" value={br.start_time} onChange={(e) => setSchedBreaks((prev) => prev.map((x, idx) => idx === i ? { ...x, start_time: e.target.value } : x))} className="h-10 rounded-lg border border-[#8190A7] px-2 text-xs" />
+                      <input type="time" value={br.end_time} onChange={(e) => setSchedBreaks((prev) => prev.map((x, idx) => idx === i ? { ...x, end_time: e.target.value } : x))} className="h-10 rounded-lg border border-[#8190A7] px-2 text-xs" />
+                    </div>
+                  ))}
+                </div>
+
                 <div className="flex gap-3">
                   <GalaxyButton
                     variant="white-gradient"
                     size="sm"
                     onClick={async () => {
-                      const res = await api.post<{ preview: any[] }>(`/tournaments/${slug}/manage/schedule`, {
+                      const res = await api.post<{ preview: any[]; clashes?: string[] }>(`/tournaments/${slug}/manage/schedule`, {
                         venue: venueInput,
                         match_length_minutes: Number(matchLength),
                         parallel_matches: Number(parallel),
+                        playing_days: playDays.filter((d) => d.date),
+                        breaks: schedBreaks,
                         apply: false,
                       });
                       setSchedulePreview(res.preview);
+                      setScheduleClashes(res.clashes ?? []);
                     }}
                   >
                     Preview Schedule
@@ -773,12 +911,15 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                     variant="gradient"
                     size="sm"
                     onClick={async () => {
-                      await api.post(`/tournaments/${slug}/manage/schedule`, {
+                      const res = await api.post<{ clashes?: string[] }>(`/tournaments/${slug}/manage/schedule`, {
                         venue: venueInput,
                         match_length_minutes: Number(matchLength),
                         parallel_matches: Number(parallel),
+                        playing_days: playDays.filter((d) => d.date),
+                        breaks: schedBreaks,
                         apply: true,
                       });
+                      setScheduleClashes(res.clashes ?? []);
                       setMsg('Venue & schedule applied!');
                       refetch();
                     }}
@@ -786,12 +927,17 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                     Apply Schedule
                   </GalaxyButton>
                 </div>
+                {scheduleClashes.length > 0 && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                    {scheduleClashes.map((c, idx) => <div key={idx}>{c}</div>)}
+                  </div>
+                )}
                 {schedulePreview && (
                   <div className="divide-y divide-[#E2E8F0] text-xs">
                     {schedulePreview.map((p) => (
                       <div key={p.id} className="py-2 flex justify-between">
                         <span>#{p.match_number}: {p.participant_a_name} vs {p.participant_b_name}</span>
-                        <span>{p.court_name} · {new Date(p.scheduled_at).toLocaleTimeString()}</span>
+                        <span>{p.court_name} · {new Date(p.scheduled_at).toLocaleString()}</span>
                       </div>
                     ))}
                   </div>
@@ -974,7 +1120,7 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                 <div className="space-y-2 border-t border-[#E2E8F0] pt-4 text-xs">
                   <div className="font-semibold text-[#0F172A]">Per-Court OBS URLs</div>
                   {courtsList.map((c: any) => {
-                    const url = `${origin}/overlays/court/${encodeURIComponent(c.name)}`;
+                    const url = `${origin}/overlays/tournament/${slug}/court/${encodeURIComponent(c.name)}`;
                     return (
                       <div key={c.id} className="flex items-center justify-between rounded-lg bg-[#F8FAFC] px-3 py-2">
                         <span className="truncate">{c.name}: {url}</span>
@@ -1032,11 +1178,51 @@ function OrganiserDeskInner({ slug }: { slug: string }) {
                     )}
 
                     {auctionTab === 'Config' && (
-                      <div className="space-y-2 text-sm">
-                        <div><strong>Default Team Purse:</strong> ₹{data.auction.team_purse.toLocaleString('en-IN')}</div>
-                        <div><strong>Squad Size:</strong> {data.auction.min_squad_size} – {data.auction.max_squad_size}</div>
-                        <div><strong>Bid Timer:</strong> {data.auction.bid_timer_seconds}s</div>
-                      </div>
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const slabs = cfgSlabs.split(',').map((s) => Number(s.trim())).filter((n) => n > 0);
+                          await api.patch(`/tournaments/${slug}/manage/auction/config`, {
+                            team_purse: Number(cfgPurse),
+                            min_squad_size: Number(cfgMinSquad),
+                            max_squad_size: Number(cfgMaxSquad),
+                            bid_timer_seconds: Number(cfgTimer),
+                            increment_slabs: slabs,
+                            player_registration_fee: Number(cfgRegFee),
+                          });
+                          setMsg('Auction config updated!');
+                          refetch();
+                        }}
+                        className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm"
+                      >
+                        <div>
+                          <label className="block text-xs font-semibold">Default Team Purse (INR)</label>
+                          <input type="number" min={1000} required value={cfgPurse} onChange={(e) => setCfgPurse(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">Bid Timer (seconds)</label>
+                          <input type="number" min={5} max={300} required value={cfgTimer} onChange={(e) => setCfgTimer(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">Min Squad Size</label>
+                          <input type="number" min={1} required value={cfgMinSquad} onChange={(e) => setCfgMinSquad(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">Max Squad Size</label>
+                          <input type="number" min={1} required value={cfgMaxSquad} onChange={(e) => setCfgMaxSquad(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">Increment Slabs (comma separated)</label>
+                          <input value={cfgSlabs} onChange={(e) => setCfgSlabs(e.target.value)} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold">Player Registration Fee (INR)</label>
+                          <input type="number" min={0} required value={cfgRegFee} onChange={(e) => setCfgRegFee(Number(e.target.value))} className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] px-3 text-sm" />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <GalaxyButton type="submit" variant="gradient" size="sm">Save Auction Config</GalaxyButton>
+                        </div>
+                      </form>
                     )}
 
                     {auctionTab === 'Teams & Purse' && (

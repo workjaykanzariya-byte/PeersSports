@@ -18,13 +18,15 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
     setSignedIn(Boolean(getAuthToken()));
   }, []);
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['org', slug],
+    retry: false,
     queryFn: () =>
       api.get<{
         data: Organisation & {
           banner_url?: string | null;
           sports?: string[];
+          social_links?: Record<string, string | null> | null;
           tournaments?: Tournament[];
           is_member?: boolean;
           my_role?: string | null;
@@ -59,7 +61,9 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
   }
 
   if (isLoading) return <div className="shell py-12"><div className="h-56 animate-pulse rounded-2xl bg-slate-100" /></div>;
-  if (isError) return <div className="shell py-12"><ErrorRetry message="Could not load organisation." onRetry={() => refetch()} /></div>;
+  if (isError && !(error as any)?.message?.toLowerCase().includes('not found')) {
+    return <div className="shell py-12"><ErrorRetry message="Could not load organisation." onRetry={() => refetch()} /></div>;
+  }
   if (!org) return <div className="shell py-12"><EmptyState title="Organisation not found" ctaLabel="Browse Organisations" ctaHref="/publish" /></div>;
 
   const sportsCount = Array.isArray(org.sports) && org.sports.length > 0 ? org.sports.length : 1;
@@ -74,6 +78,14 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
 
       <div className="shell -mt-10 space-y-6">
         <div className="rounded-2xl border border-[#DDE3EE] bg-white p-6 sm:p-8 shadow-sm flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-4">
+            {org.logo_url && (
+              <img
+                src={org.logo_url}
+                alt={org.name}
+                className="h-16 w-16 shrink-0 rounded-2xl border border-[#E2E8F0] object-cover bg-white"
+              />
+            )}
           <div className="space-y-2">
             <span className="brand-pill">{org.sport_focus}</span>
             <h1 className="text-2xl font-semibold text-[#0F172A] sm:text-3xl">{org.name}</h1>
@@ -84,6 +96,24 @@ export default function OrganisationDetailPage({ params }: { params: Promise<{ s
               <span className="inline-flex items-center gap-1"><Trophy className="h-3.5 w-3.5" /> {org.tournaments_count ?? org.tournaments?.length ?? 0} tournaments</span>
               <span className="inline-flex items-center gap-1"><Dumbbell className="h-3.5 w-3.5" /> {sportsCount} sports</span>
             </div>
+            {org.social_links && Object.values(org.social_links).some(Boolean) && (
+              <div className="flex flex-wrap gap-2 pt-2">
+                {Object.entries(org.social_links)
+                  .filter(([, url]) => Boolean(url))
+                  .map(([key, url]) => (
+                    <a
+                      key={key}
+                      href={String(url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full border border-[#DDE3EE] bg-[#F8FAFC] px-3 py-1 text-xs font-medium capitalize text-[#1D4ED8] hover:border-[#1D4ED8]"
+                    >
+                      {key === 'x' ? 'X (Twitter)' : key}
+                    </a>
+                  ))}
+              </div>
+            )}
+          </div>
           </div>
 
           <div className="flex flex-wrap gap-2">

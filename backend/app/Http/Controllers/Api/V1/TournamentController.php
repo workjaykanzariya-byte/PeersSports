@@ -91,8 +91,26 @@ class TournamentController extends Controller
             'data' => [
                 ...$tournament->toArray(),
                 'my_role' => $myRole,
+                'registration_open' => $this->isRegistrationOpen($tournament),
             ],
         ]);
+    }
+
+    private function isRegistrationOpen(Tournament $tournament): bool
+    {
+        if ($tournament->status === 'completed' || ! $tournament->accept_registrations) {
+            return false;
+        }
+        if ($tournament->end_date && now()->startOfDay()->greaterThan($tournament->end_date)) {
+            return false;
+        }
+        if ($tournament->registration_opens_at && now()->lessThan($tournament->registration_opens_at)) {
+            return false;
+        }
+        if ($tournament->registration_deadline && now()->greaterThan($tournament->registration_deadline)) {
+            return false;
+        }
+        return true;
     }
 
     public function store(Request $request): JsonResponse
@@ -199,7 +217,22 @@ class TournamentController extends Controller
     {
         $tournament = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
         OrganisationPermission::authorize($tournament->organisation, $request->user(), 'owner');
-        $tournament->delete();
+
+        DB::transaction(function () use ($tournament) {
+            $auctionIds = DB::table('auctions')->where('tournament_id', $tournament->id)->pluck('id');
+            if ($auctionIds->isNotEmpty()) {
+                DB::table('auction_conductors')->whereIn('auction_id', $auctionIds)->delete();
+                DB::table('auction_bids')->whereIn('auction_id', $auctionIds)->delete();
+                DB::table('auction_events')->whereIn('auction_id', $auctionIds)->delete();
+                DB::table('auction_players')->whereIn('auction_id', $auctionIds)->delete();
+                DB::table('auction_teams')->whereIn('auction_id', $auctionIds)->delete();
+                DB::table('auctions')->whereIn('id', $auctionIds)->delete();
+            }
+            DB::table('overlay_settings')->where('tournament_id', $tournament->id)->delete();
+            DB::table('fixture_matches')->where('tournament_id', $tournament->id)->delete();
+            DB::table('registrations')->where('tournament_id', $tournament->id)->delete();
+            $tournament->delete();
+        });
 
         return response()->json(['message' => 'Tournament deleted.']);
     }
@@ -219,17 +252,17 @@ class TournamentController extends Controller
     {
         $tournament = Tournament::where('slug', $slug)->firstOrFail();
 
-        if (! $tournament->accept_registrations) {
-            throw ValidationException::withMessages(['registration' => 'Registrations are currently closed for this tournament.']);
-        }
-        if ($tournament->registration_deadline && now()->greaterThan($tournament->registration_deadline)) {
-            throw ValidationException::withMessages(['registration' => 'Registration deadline has passed for this tournament.']);
+        if (! $this->isRegistrationOpen($tournament)) {
+            throw ValidationException::withMessages(['registration' => 'Registrations are closed for this tournament.']);
         }
 
         $user = $request->user('sanctum');
-        if ($user && ! $user->hasCompletedProfile()) {
+        if (! $user) {
+            abort(401, 'Please sign in before registering.');
+        }
+        if (! $user->hasCompletedProfile()) {
             throw ValidationException::withMessages([
-                'profile' => 'Please complete your Athlete Profile (name, email, unique handle) before registering.',
+                'profile' => 'Please complete your Athlete Profile (name, email, handle, Athlete ID) before registering.',
             ]);
         }
 
@@ -247,6 +280,59 @@ class TournamentController extends Controller
         ]);
 
         $category = TournamentCategory::where('tournament_id', $tournament->id)->findOrFail($data['category_id']);
+
+        // Enforce Pass Type open/close dates and enabled flag if configured
+        $passTypeKey = $data['pass_type'] ?? 'team';
+        $passRule = DB::table('registration_pass_types')
+            ->where('tournament_id', $tournament->id)
+            ->where('type', $passTypeKey)
+            ->first();
+        if ($passRule) {
+            if (property_exists($passRule, 'enabled') && ! $passRule->enabled) {
+                throw ValidationException::withMessages(['pass_type' => 'Selected pass type is currently disabled.']);
+            }
+            if (! empty($passRule->opens_at) && now()->lessThan($passRule->opens_at)) {
+                throw ValidationException::withMessages(['pass_type' => 'Selected pass type registrations have not opened yet.']);
+            }
+            if (! empty($passRule->closes_at) && now()->greaterThan($passRule->closes_at)) {
+                throw ValidationException::withMessages(['pass_type' => 'Selected pass type registration window has closed.']);
+            }
+        }
+
+        // Validate required custom questions
+        $submittedAnswers = is_array($data['answers'] ?? null) ? $data['answers'] : [];
+        foreach ((array) ($tournament->custom_questions ?? []) as $rawQ) {
+            $q = is_string($rawQ) ? ['label' => $rawQ, 'required' => false] : (array) $rawQ;
+            $label = trim((string) ($q['label'] ?? ''));
+            if ($label !== '' && ! empty($q['required']) && trim((string) ($submittedAnswers[$label] ?? '')) === '') {
+                throw ValidationException::withMessages([
+                    'answers' => "Please answer the required question: {$label}.",
+                ]);
+            }
+        }
+
+        $normalizedEmail = strtolower(trim($data['email']));
+        $normalizedPhone = preg_replace('/\D+/', '', $data['phone']);
+        $duplicate = Registration::where('tournament_id', $tournament->id)
+            ->where('category_id', $category->id)
+            ->whereNotIn('status', ['rejected', 'cancelled'])
+            ->where(function ($q) use ($user, $normalizedEmail, $normalizedPhone, $data) {
+                if ($user) {
+                    $q->where('user_id', $user->id);
+                }
+                $q->orWhereRaw('LOWER(email) = ?', [$normalizedEmail])
+                    ->orWhere('phone', trim($data['phone']));
+                if ($normalizedPhone !== '') {
+                    $q->orWhereRaw("regexp_replace(phone, '\\D', '', 'g') = ?", [$normalizedPhone]);
+                }
+            })
+            ->exists();
+
+        if ($duplicate) {
+            throw ValidationException::withMessages([
+                'registration' => 'An active registration with this user, email, or phone already exists in this category.',
+            ]);
+        }
         $isFree = (int) $category->entry_fee === 0 || $tournament->payment_method === 'free';
         $isManual = in_array($tournament->payment_method, ['upi', 'bank', 'upi_and_bank', 'cash', 'contact_organiser'], true);
         $hasProof = ! empty($data['payment_proof_url']);

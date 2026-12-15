@@ -109,6 +109,7 @@ Route::prefix('v1')->group(function () {
         Route::patch('/tournaments/{slug}/manage/teams/{teamId}', [OrganiserDeskController::class, 'updateTeam']);
         Route::delete('/tournaments/{slug}/manage/teams/{teamId}', [OrganiserDeskController::class, 'deleteTeam']);
         Route::post('/tournaments/{slug}/manage/auction/enable', [OrganiserDeskController::class, 'enableAuction']);
+        Route::patch('/tournaments/{slug}/manage/auction/config', [OrganiserDeskController::class, 'updateAuctionConfig']);
         Route::post('/tournaments/{slug}/manage/auction/teams', [OrganiserDeskController::class, 'addAuctionTeam']);
         Route::post('/tournaments/{slug}/manage/auction/players', [OrganiserDeskController::class, 'addAuctionPlayer']);
         Route::post('/tournaments/{slug}/manage/auction/conductors', [OrganiserDeskController::class, 'addConductor']);

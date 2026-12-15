@@ -1,18 +1,18 @@
 'use client';
 
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { CheckCircle2, ShieldCheck } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { api } from '@/lib/api/client';
-import { openRazorpayCheckout } from '@/lib/razorpay';
-import { SITE } from '@/lib/data/site';
 import { GalaxyButton } from '@/components/galaxy-button';
 import { ErrorRetry } from '@/components/ui/StateViews';
-import type { RazorpayOrderResponse, Tournament } from '@/lib/api/types';
+import type { Tournament } from '@/lib/api/types';
 
 export default function TournamentRegisterPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const router = useRouter();
   const [categoryId, setCategoryId] = useState<number | ''>('');
   const [participantName, setParticipantName] = useState('');
   const [partnerName, setPartnerName] = useState('');
@@ -28,9 +28,27 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
 
   const meQuery = useQuery({
     queryKey: ['reg-me'],
-    queryFn: () => api.get<{ user: { name: string; email: string; profile_complete?: boolean } }>('/auth/me'),
+    queryFn: () =>
+      api.get<{ user: { name: string; email: string; phone?: string; profile_complete?: boolean } }>('/auth/me'),
     retry: false,
   });
+
+  useEffect(() => {
+    if (meQuery.isLoading) return;
+    const returnUrl = `/tournaments/${slug}/register`;
+    if (meQuery.isError || !meQuery.data?.user) {
+      router.replace(`/sign-in?redirect=${encodeURIComponent(returnUrl)}`);
+      return;
+    }
+    if (meQuery.data.user.profile_complete === false) {
+      router.replace(`/profile?redirect=${encodeURIComponent(returnUrl)}`);
+      return;
+    }
+    const u = meQuery.data.user;
+    setParticipantName((prev) => prev || u.name || '');
+    setEmail((prev) => prev || u.email || '');
+    setPhone((prev) => prev || u.phone || '');
+  }, [meQuery.isLoading, meQuery.isError, meQuery.data, router, slug]);
 
   const tQuery = useQuery({
     queryKey: ['reg-tournament', slug],
@@ -39,7 +57,9 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
         data: Tournament & {
           payment_method?: string;
           payment_notes?: string | null;
-          custom_questions?: (string | { label: string; type: string; options?: string[] })[] | null;
+          registration_open?: boolean;
+          accept_registrations?: boolean;
+          custom_questions?: (string | { label: string; type: string; options?: string[]; required?: boolean })[] | null;
         };
       }>(`/tournaments/${slug}`),
   });
@@ -50,9 +70,8 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
   const tournament = tQuery.data.data;
   const categories = tournament.categories ?? [];
   const selectedCat = categories.find((c) => c.id === Number(categoryId)) ?? categories[0];
-  const isManual = ['upi', 'bank', 'upi_and_bank', 'cash', 'contact_organiser'].includes(
-    tournament.payment_method || ''
-  );
+  const isFreeTournament = tournament.payment_method === 'free' || !selectedCat || Number(selectedCat.entry_fee) === 0;
+  const isManual = !isFreeTournament;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -83,34 +102,17 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
         payment_proof_url: proofUrl || undefined,
       });
 
-      if (!res.requires_razorpay) {
-        setDoneMsg(
-          res.is_manual_payment
-            ? `Registration submitted (Pass Code: ${res.data.pass_code}). Organiser will verify your payment.`
-            : `Registration confirmed! Your Pass Code is ${res.data.pass_code}.`
-        );
-        return;
-      }
-
-      const order = await api.post<RazorpayOrderResponse>('/payments/razorpay/order', {
-        payable_type: 'registration',
-        payable_id: res.data.id,
-      });
-
-      await openRazorpayCheckout({
-        key: order.key_id || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || '',
-        amountPaise: order.amount_paise,
-        currency: order.currency,
-        orderId: order.order_id,
-        name: SITE.name,
-        description: `${tournament.title} — ${selectedCat.name}`,
-        prefill: order.prefill,
-        onSuccess: async (rzp) => {
-          await api.post('/payments/razorpay/verify', rzp);
-          setDoneMsg(`Payment verified! Pass Code: ${res.data.pass_code}`);
-        },
-        onDismiss: () => setErrMsg('Checkout closed before payment completed.'),
-      });
+      setDoneMsg(
+        res.is_manual_payment
+          ? `Registration submitted (Pass Code: ${res.data.pass_code}). Organiser will verify your payment.`
+          : `Registration confirmed! Your Pass Code is ${res.data.pass_code}.`
+      );
+      setParticipantName('');
+      setPartnerName('');
+      setTeamName('');
+      setRosterText('');
+      setAnswers({});
+      setProofUrl('');
     } catch (err: any) {
       setErrMsg(err?.message || 'Registration failed.');
     } finally {
@@ -152,6 +154,17 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
           </div>
         )}
 
+        {!(tournament.registration_open ?? tournament.accept_registrations ?? true) ? (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center space-y-3">
+            <h2 className="text-lg font-semibold text-[#0F172A]">Registrations Closed</h2>
+            <p className="text-sm text-[#64748B]">
+              This tournament is no longer accepting registrations.
+            </p>
+            <GalaxyButton href={`/tournaments/${slug}`} variant="gradient" size="sm">
+              Back to Tournament
+            </GalaxyButton>
+          </div>
+        ) : (
         <form onSubmit={submit} className="rounded-2xl border border-[#DDE3EE] bg-white p-6 sm:p-8 shadow-sm space-y-4">
           <div>
             <label htmlFor="reg-cat" className="block text-xs font-semibold text-[#0F172A]">
@@ -165,7 +178,7 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.name} ({c.entry_type} · {c.entry_fee === 0 ? 'Free' : `₹${c.entry_fee}`})
+                  {c.name} ({c.entry_type} · {tournament.payment_method === 'free' || c.entry_fee === 0 ? 'Free' : `₹${c.entry_fee}`})
                 </option>
               ))}
             </select>
@@ -220,12 +233,15 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
           </div>
 
           {(tournament.custom_questions ?? []).map((rawQ, idx) => {
-            const q = typeof rawQ === 'string' ? { label: rawQ, type: 'text', options: [] } : rawQ;
+            const q = typeof rawQ === 'string' ? { label: rawQ, type: 'text', options: [], required: false } : rawQ;
             return (
               <div key={idx}>
-                <label className="block text-xs font-semibold text-[#0F172A]">{q.label}</label>
+                <label className="block text-xs font-semibold text-[#0F172A]">
+                  {q.label} {q.required && <span className="text-[#E11D48]">*</span>}
+                </label>
                 {q.type === 'dropdown' ? (
                   <select
+                    required={Boolean(q.required)}
                     value={answers[q.label] || ''}
                     onChange={(e) => setAnswers((prev) => ({ ...prev, [q.label]: e.target.value }))}
                     className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm"
@@ -237,7 +253,8 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
                   </select>
                 ) : (
                   <input
-                    type={q.type === 'date_of_birth' ? 'date' : q.type === 'number' ? 'number' : 'text'}
+                    required={Boolean(q.required)}
+                    type={q.type === 'date_of_birth' || q.type === 'date' ? 'date' : q.type === 'number' ? 'number' : 'text'}
                     value={answers[q.label] || ''}
                     onChange={(e) => setAnswers((prev) => ({ ...prev, [q.label]: e.target.value }))}
                     className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm"
@@ -247,39 +264,38 @@ export default function TournamentRegisterPage({ params }: { params: Promise<{ s
             );
           })}
 
-          {isManual && selectedCat && selectedCat.entry_fee > 0 && (
+          {isManual && selectedCat && (
             <div className="rounded-xl border border-[#DDE3EE] bg-[#F8FAFC] p-4 space-y-3">
               <div className="text-xs font-semibold uppercase text-[#1D4ED8]">
-                Manual Payment Instructions ({tournament.payment_method})
+                Payment Instructions ({tournament.payment_method?.replaceAll('_', ' ') || 'Organiser'})
               </div>
               <p className="text-xs text-[#64748B] whitespace-pre-line">
-                {tournament.payment_notes || 'Pay the entry fee using the organiser UPI/bank details and paste your payment proof screenshot URL below.'}
+                {tournament.payment_notes || 'Pay the entry fee using the organiser payment details and enter your payment reference or proof URL below.'}
               </p>
               <div>
                 <label htmlFor="reg-proof" className="block text-xs font-semibold text-[#0F172A]">
-                  Payment Proof / Receipt URL
+                  Payment Submitted Reference / Proof URL
                 </label>
                 <input
                   id="reg-proof"
                   value={proofUrl}
                   onChange={(e) => setProofUrl(e.target.value)}
-                  placeholder="https://... or transaction reference"
+                  placeholder="UTR / transaction reference or screenshot URL"
                   className="mt-1 h-11 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm"
                 />
               </div>
             </div>
           )}
 
-          {!isManual && selectedCat && selectedCat.entry_fee > 0 && (
-            <p className="text-xs text-[#64748B] flex items-center gap-1.5">
-              <ShieldCheck className="h-4 w-4 text-[#1D4ED8]" /> Secured by Razorpay Checkout
-            </p>
-          )}
-
           <GalaxyButton type="submit" variant="gradient" size="default" className="w-full" disabled={submitting}>
-            {submitting ? 'Submitting...' : selectedCat && selectedCat.entry_fee > 0 ? `Submit Registration (₹${selectedCat.entry_fee})` : 'Confirm Free Registration'}
+            {submitting
+              ? 'Submitting...'
+              : isFreeTournament
+                ? 'Confirm Free Registration'
+                : `Submit Registration (₹${selectedCat.entry_fee})`}
           </GalaxyButton>
         </form>
+        )}
       </div>
     </div>
   );

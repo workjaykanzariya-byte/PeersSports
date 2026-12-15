@@ -3,17 +3,11 @@
 import { useState } from 'react';
 import { api } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
+import { ALL_COUNTRIES, STATES_BY_COUNTRY } from '@/lib/data/countries';
 
 const ALL_SPORTS = [
   'Cricket', 'Badminton', 'Football', 'Tennis', 'Pickleball', 'Table Tennis',
   'Squash', 'Kabaddi', 'Padel', 'Carrom', 'Volleyball', 'Basketball', 'Chess', 'Race Sports',
-];
-
-const COUNTRIES = ['India', 'United Arab Emirates', 'Singapore', 'United Kingdom', 'United States', 'Other'];
-const INDIA_STATES = [
-  'Andhra Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Delhi', 'Goa', 'Gujarat',
-  'Haryana', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha',
-  'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal', 'Other',
 ];
 
 export default function JoinCrewPage() {
@@ -150,15 +144,29 @@ export default function JoinCrewPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="crew-country" className="block text-xs font-semibold text-[#0F172A]">Country <span className="text-[#E11D48]">*</span></label>
-                <select id="crew-country" value={country} onChange={(e) => setCountry(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
-                  {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
+                <select
+                  id="crew-country"
+                  value={country}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setCountry(next);
+                    const nextStates = STATES_BY_COUNTRY[next];
+                    setStateVal(nextStates ? nextStates[0] : '');
+                  }}
+                  className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm"
+                >
+                  {ALL_COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div>
-                <label htmlFor="crew-state" className="block text-xs font-semibold text-[#0F172A]">State <span className="text-[#E11D48]">*</span></label>
-                <select id="crew-state" value={stateVal} onChange={(e) => setStateVal(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
-                  {INDIA_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
-                </select>
+                <label htmlFor="crew-state" className="block text-xs font-semibold text-[#0F172A]">State / Province <span className="text-[#E11D48]">*</span></label>
+                {STATES_BY_COUNTRY[country] ? (
+                  <select id="crew-state" value={stateVal} onChange={(e) => setStateVal(e.target.value)} className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] bg-white px-3 text-sm">
+                    {STATES_BY_COUNTRY[country].map((st) => <option key={st} value={st}>{st}</option>)}
+                  </select>
+                ) : (
+                  <input id="crew-state" required value={stateVal} onChange={(e) => setStateVal(e.target.value)} placeholder="State or province" className="mt-1 h-12 w-full rounded-xl border border-[#8190A7] px-3.5 text-sm" />
+                )}
               </div>
               <div>
                 <label htmlFor="crew-city" className="block text-xs font-semibold text-[#0F172A]">City <span className="text-[#E11D48]">*</span></label>

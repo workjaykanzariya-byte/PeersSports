@@ -26,14 +26,16 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
   const [pRole, setPRole] = useState('All-Rounder');
   const [pCity, setPCity] = useState('');
 
-  const { data, isLoading, isError, refetch } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['auction-room', slug],
+    retry: false,
     queryFn: () =>
       api.get<{
         data: Auction & {
           teams: (AuctionTeam & { players?: AuctionPlayer[] })[];
           players: AuctionPlayer[];
           events?: { id: number; event_type: string; payload: any; created_at: string }[];
+          permissions?: { can_control: boolean; is_team_owner: boolean; owned_team_ids: number[] };
         };
       }>(`/auctions/${slug}`),
   });
@@ -63,7 +65,7 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
     );
   }
 
-  if (isError) {
+  if (isError && !(error as any)?.message?.toLowerCase().includes('not found')) {
     return (
       <div className="shell max-w-xl py-16">
         <ErrorRetry message="Could not load auction room." onRetry={() => refetch()} />
@@ -153,7 +155,13 @@ export default function AuctionRoomPage({ params }: { params: Promise<{ slug: st
             >
               <Tv className="h-4 w-4" /> OBS Broadcast Overlay
             </Link>
-            {(['viewer', 'owner', 'auctioneer', 'register', 'results', 'config'] as RoleTab[]).map((t) => (
+            {(['viewer', 'owner', 'auctioneer', 'register', 'results', 'config'] as RoleTab[])
+              .filter((t) => {
+                if (t === 'auctioneer' || t === 'config') return Boolean(auction.permissions?.can_control);
+                if (t === 'owner') return Boolean(auction.permissions?.is_team_owner || auction.permissions?.can_control);
+                return true;
+              })
+              .map((t) => (
               <button
                 key={t}
                 type="button"

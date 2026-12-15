@@ -299,6 +299,26 @@ class OrganiserDeskController extends Controller
         return response()->json(['data' => $auction->load(['teams', 'players'])], 201);
     }
 
+    public function updateAuctionConfig(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+        $auction = Auction::where('tournament_id', $t->id)->firstOrFail();
+
+        $data = $request->validate([
+            'team_purse' => 'required|integer|min:1000',
+            'min_squad_size' => 'required|integer|min:1|max:50',
+            'max_squad_size' => 'required|integer|min:1|max:50|gte:min_squad_size',
+            'bid_timer_seconds' => 'required|integer|min:5|max:300',
+            'increment_slabs' => 'nullable|array',
+            'player_registration_fee' => 'required|integer|min:0',
+        ]);
+
+        $auction->update($data);
+
+        return response()->json(['data' => $auction->fresh()]);
+    }
+
     public function addAuctionTeam(Request $request, string $slug): JsonResponse
     {
         $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
@@ -428,17 +448,48 @@ class OrganiserDeskController extends Controller
                 }
             }
         } else {
+            $round1 = [];
             for ($i = 0; $i < $teamNames->count(); $i += 2) {
-                $matches[] = FixtureMatch::create([
+                $teamA = $teamNames[$i];
+                $teamB = $teamNames[$i + 1] ?? 'BYE';
+                $isBye = strcasecmp($teamB, 'BYE') === 0;
+                $m = FixtureMatch::create([
                     'tournament_id' => $t->id,
                     'category_id' => $data['category_id'],
                     'round_name' => 'Round 1',
                     'match_number' => $matchNo++,
-                    'court_name' => 'Court 1',
-                    'participant_a_name' => $teamNames[$i],
-                    'participant_b_name' => $teamNames[$i + 1] ?? 'BYE',
-                    'status' => 'scheduled',
+                    'court_name' => $isBye ? null : 'Court 1',
+                    'participant_a_name' => $teamA,
+                    'participant_b_name' => $teamB,
+                    'status' => $isBye ? 'completed' : 'scheduled',
+                    'winner_name' => $isBye ? $teamA : null,
+                    'score_summary' => $isBye ? 'BYE' : null,
                 ]);
+                $round1[] = $m;
+                $matches[] = $m;
+            }
+
+            // Auto-advance BYE winners into Round 2 slots
+            if (count($round1) > 1) {
+                for ($k = 0; $k < count($round1); $k += 2) {
+                    $mA = $round1[$k] ?? null;
+                    $mB = $round1[$k + 1] ?? null;
+                    $advA = ($mA && $mA->status === 'completed' && $mA->winner_name) ? $mA->winner_name : ($mA ? "Winner M{$mA->match_number}" : 'TBD');
+                    $advB = ($mB && $mB->status === 'completed' && $mB->winner_name) ? $mB->winner_name : ($mB ? "Winner M{$mB->match_number}" : 'BYE');
+                    $r2Bye = strcasecmp($advB, 'BYE') === 0;
+                    $matches[] = FixtureMatch::create([
+                        'tournament_id' => $t->id,
+                        'category_id' => $data['category_id'],
+                        'round_name' => 'Round 2',
+                        'match_number' => $matchNo++,
+                        'court_name' => $r2Bye ? null : 'Court 1',
+                        'participant_a_name' => $advA,
+                        'participant_b_name' => $advB,
+                        'status' => $r2Bye ? 'completed' : 'scheduled',
+                        'winner_name' => $r2Bye ? $advA : null,
+                        'score_summary' => $r2Bye ? 'BYE' : null,
+                    ]);
+                }
             }
         }
 
@@ -472,8 +523,15 @@ class OrganiserDeskController extends Controller
             'match_length_minutes' => 'required|integer|min:10|max:360',
             'parallel_matches' => 'required|integer|min:1|max:20',
             'courts' => 'nullable|array',
+            'playing_days' => 'nullable|array',
+            'breaks' => 'nullable|array',
             'apply' => 'boolean',
         ]);
+
+        $playingDays = ! empty($data['playing_days'])
+            ? $data['playing_days']
+            : [['date' => now()->parse($t->start_date)->toDateString(), 'start_time' => '09:00', 'end_time' => '18:00']];
+        $breaks = $data['breaks'] ?? [];
 
         DB::table('schedule_settings')->updateOrInsert(
             ['tournament_id' => $t->id],
@@ -481,6 +539,8 @@ class OrganiserDeskController extends Controller
                 'venue' => $data['venue'] ?? $t->venue,
                 'match_length_minutes' => $data['match_length_minutes'],
                 'parallel_matches' => $data['parallel_matches'],
+                'playing_days' => json_encode($playingDays),
+                'breaks' => json_encode($breaks),
                 'updated_at' => now(),
                 'created_at' => now(),
             ]
@@ -490,26 +550,58 @@ class OrganiserDeskController extends Controller
         }
 
         $courtList = ! empty($data['courts']) ? $data['courts'] : ['Court 1', 'Court 2'];
-        $matches = FixtureMatch::where('tournament_id', $t->id)->orderBy('match_number')->get();
-        $start = now()->parse($t->start_date)->setTime(9, 0);
+        $matches = FixtureMatch::where('tournament_id', $t->id)
+            ->where('participant_a_name', '!=', 'BYE')
+            ->where('participant_b_name', '!=', 'BYE')
+            ->orderBy('match_number')
+            ->get();
 
         $preview = [];
         $clashes = [];
-        $slotIdx = 0;
+        $dayIdx = 0;
+        $curDay = $playingDays[0];
+        $slotTime = now()->parse(($curDay['date'] ?? now()->parse($t->start_date)->toDateString()) . ' ' . ($curDay['start_time'] ?? '09:00'));
+        $dayEnd = now()->parse(($curDay['date'] ?? now()->parse($t->start_date)->toDateString()) . ' ' . ($curDay['end_time'] ?? '18:00'));
+        $usedInSlot = 0;
 
         foreach ($matches as $idx => $m) {
-            $court = $courtList[$idx % count($courtList)];
-            $slotTime = $start->copy()->addMinutes(intdiv($idx, $data['parallel_matches']) * $data['match_length_minutes']);
+            if ($usedInSlot >= (int) $data['parallel_matches']) {
+                $slotTime = $slotTime->copy()->addMinutes((int) $data['match_length_minutes']);
+                $usedInSlot = 0;
+            }
 
-            // Player clash check in same slot
+            // Skip break windows
+            foreach ($breaks as $brk) {
+                $bStart = now()->parse($slotTime->toDateString() . ' ' . ($brk['start_time'] ?? '13:00'));
+                $bEnd = now()->parse($slotTime->toDateString() . ' ' . ($brk['end_time'] ?? '14:00'));
+                if ($slotTime->gte($bStart) && $slotTime->lt($bEnd)) {
+                    $slotTime = $bEnd->copy();
+                    $usedInSlot = 0;
+                }
+            }
+
+            // Advance to next playing day if past daily end_time
+            if ($slotTime->copy()->addMinutes((int) $data['match_length_minutes'])->gt($dayEnd) && isset($playingDays[$dayIdx + 1])) {
+                $dayIdx++;
+                $curDay = $playingDays[$dayIdx];
+                $slotTime = now()->parse(($curDay['date'] ?? now()->toDateString()) . ' ' . ($curDay['start_time'] ?? '09:00'));
+                $dayEnd = now()->parse(($curDay['date'] ?? now()->toDateString()) . ' ' . ($curDay['end_time'] ?? '18:00'));
+                $usedInSlot = 0;
+            }
+
+            $court = $courtList[$usedInSlot % count($courtList)];
+            $usedInSlot++;
+
+            // Court & player clash check in same slot
             foreach ($preview as $prev) {
                 if ($prev['scheduled_at'] === $slotTime->toIso8601String() && (
                     $prev['participant_a_name'] === $m->participant_a_name ||
                     $prev['participant_b_name'] === $m->participant_b_name ||
                     $prev['court_name'] === $court
                 )) {
-                    $clashes[] = "Slot clash resolved for Match #{$m->match_number}";
-                    $slotTime->addMinutes($data['match_length_minutes']);
+                    $clashes[] = "Court/player clash detected & resolved for Match #{$m->match_number}";
+                    $slotTime = $slotTime->copy()->addMinutes((int) $data['match_length_minutes']);
+                    $usedInSlot = 1;
                 }
             }
 

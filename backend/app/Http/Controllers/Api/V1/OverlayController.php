@@ -11,13 +11,29 @@ use Illuminate\Support\Facades\DB;
 
 class OverlayController extends Controller
 {
-    public function show(string $slug): JsonResponse
+    public function show(Request $request, string $slug): JsonResponse
     {
         $t = Tournament::where('slug', $slug)->with(['fixtures', 'organisation'])->firstOrFail();
         $settings = DB::table('overlay_settings')->where('tournament_id', $t->id)->first();
 
+        $court = $request->query('court');
+        $fixtures = $t->fixtures;
+        if ($court) {
+            $courtFixtures = $fixtures->filter(
+                fn ($m) => strcasecmp((string) $m->court_name, (string) $court) === 0
+                    && strcasecmp((string) $m->participant_b_name, 'BYE') !== 0
+            )->values();
+            $currentMatch = $courtFixtures->firstWhere('status', 'live')
+                ?? $courtFixtures->firstWhere('status', 'scheduled')
+                ?? $courtFixtures->first();
+        } else {
+            $currentMatch = $fixtures->firstWhere('status', 'live') ?? $fixtures->first();
+        }
+
         return response()->json([
             'tournament' => $t,
+            'court' => $court,
+            'current_match' => $currentMatch,
             'settings' => $settings ?? [
                 'source' => 'score_ticker',
                 'cricket_style' => 'classic_bar',

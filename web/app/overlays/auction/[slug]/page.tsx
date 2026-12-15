@@ -9,9 +9,10 @@ import type { Auction } from '@/lib/api/types';
 
 export default function AuctionOverlayPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
-  const { data, refetch } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['auction-overlay', slug],
     queryFn: () => api.get<{ data: Auction }>(`/auctions/${slug}`),
+    retry: false,
   });
 
   const auction = data?.data;
@@ -25,7 +26,16 @@ export default function AuctionOverlayPage({ params }: { params: Promise<{ slug:
     return () => echo.leaveChannel(`auction.${auction.id}`);
   }, [auction?.id, refetch]);
 
-  if (!auction) return null;
+  if (isLoading) return <div className="min-h-screen bg-transparent" />;
+  if (isError || !auction) {
+    return (
+      <div className="min-h-screen bg-transparent p-8 flex items-end justify-center">
+        <div className="rounded-2xl border border-white/20 bg-[#050B17]/95 px-5 py-4 text-sm text-white">
+          Auction overlay not found.
+        </div>
+      </div>
+    );
+  }
   const leading = auction.teams?.find((t) => t.id === auction.leading_team_id);
 
   return (

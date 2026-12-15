@@ -39,6 +39,7 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
           rulebook_url?: string | null;
           payment_method?: string;
           accept_registrations?: boolean;
+          registration_open?: boolean;
         };
       }>(`/tournaments/${slug}`),
   });
@@ -51,6 +52,7 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
 
   const isStaff = Boolean(tournament.my_role && ['owner', 'admin', 'moderator', 'scorer'].includes(tournament.my_role));
   const isOwner = tournament.my_role === 'owner';
+  const regOpen = tournament.registration_open ?? Boolean(tournament.accept_registrations);
   const completedMatches = (tournament.fixtures ?? []).filter((m) => m.status === 'completed');
 
   async function toggleRegs() {
@@ -77,10 +79,10 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
               )}
               <span
                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  tournament.accept_registrations ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
+                  regOpen ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'
                 }`}
               >
-                {tournament.accept_registrations ? 'Registrations Open' : 'Registrations Closed'}
+                {regOpen ? 'Registrations Open' : 'Registrations Closed'}
               </span>
             </div>
 
@@ -103,7 +105,7 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
-              {tournament.accept_registrations && (
+              {regOpen && (
                 <GalaxyButton href={`/tournaments/${tournament.slug}/register`} variant="gradient" size="sm">
                   Register
                 </GalaxyButton>
@@ -149,7 +151,7 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
               <Link href={`/tournaments/${slug}/manage`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
                 Draws, check-in &amp; matches
               </Link>
-              <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
+              <Link href={`/publish/tournament/edit?slug=${slug}&step=4`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
                 Edit posters
               </Link>
               <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
@@ -158,7 +160,7 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
               <button type="button" onClick={toggleRegs} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#1D4ED8]">
                 {tournament.accept_registrations ? 'Close registration' : 'Open registration'}
               </button>
-              <Link href={`/publish/tournament/edit?slug=${slug}`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
+              <Link href={`/publish/tournament/edit?slug=${slug}&step=3`} className="rounded-full border border-[#DDE3EE] px-3.5 py-2 text-[#0F172A]">
                 Edit registration dates
               </Link>
               {isOwner && (
@@ -288,29 +290,140 @@ export default function TournamentDetailPage({ params }: { params: Promise<{ slu
           )}
 
           {tab === 'Standings' && (
-            <div className="space-y-2">
-              <h2 className="text-xl font-semibold text-[#0F172A]">Standings</h2>
-              <p className="text-sm text-[#64748B]">
-                Live standings update automatically as matches are scored in the Peers Sports mobile app.
-              </p>
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <h2 className="text-xl font-semibold text-[#0F172A]">Standings</h2>
+                <span className="text-xs text-[#64748B]">
+                  Live scoring happens in the Peers Sports mobile app.
+                </span>
+              </div>
+              {(() => {
+                const cats = tournament.categories?.length ? tournament.categories : [{ id: 0, name: 'General' }];
+                const nonByeCompleted = completedMatches.filter(
+                  (m) => m.participant_a_name !== 'BYE' && m.participant_b_name !== 'BYE'
+                );
+                if (nonByeCompleted.length === 0) {
+                  return (
+                    <p className="text-sm text-[#64748B]">
+                      Standings will appear automatically once matches are completed in the Peers Sports mobile app.
+                    </p>
+                  );
+                }
+                return cats.map((cat) => {
+                  const catMatches = nonByeCompleted.filter((m) => !m.category_id || m.category_id === cat.id || cat.id === 0);
+                  if (catMatches.length === 0) return null;
+                  const stats: Record<string, { team: string; played: number; won: number; lost: number; points: number; diff: number }> = {};
+                  const ensure = (name: string) => {
+                    if (!stats[name]) stats[name] = { team: name, played: 0, won: 0, lost: 0, points: 0, diff: 0 };
+                    return stats[name];
+                  };
+                  for (const m of catMatches) {
+                    const a = ensure(m.participant_a_name);
+                    const b = ensure(m.participant_b_name);
+                    a.played += 1;
+                    b.played += 1;
+                    const sa = Number.parseInt(String(m.score_a ?? '0'), 10) || 0;
+                    const sb = Number.parseInt(String(m.score_b ?? '0'), 10) || 0;
+                    a.diff += sa - sb;
+                    b.diff += sb - sa;
+                    if (m.winner_name === m.participant_a_name) {
+                      a.won += 1;
+                      a.points += 2;
+                      b.lost += 1;
+                    } else if (m.winner_name === m.participant_b_name) {
+                      b.won += 1;
+                      b.points += 2;
+                      a.lost += 1;
+                    } else {
+                      a.points += 1;
+                      b.points += 1;
+                    }
+                  }
+                  const rows = Object.values(stats).sort((x, y) => y.points - x.points || y.diff - x.diff || y.won - x.won);
+                  return (
+                    <div key={cat.id} className="overflow-x-auto rounded-xl border border-[#DDE3EE]">
+                      <div className="bg-[#F8FAFC] px-4 py-2 text-xs font-semibold uppercase text-[#1D4ED8] border-b border-[#DDE3EE]">
+                        {cat.name}
+                      </div>
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-[#E2E8F0] text-[#64748B]">
+                          <tr>
+                            <th className="px-4 py-2">Team / Player</th>
+                            <th className="px-3 py-2 text-right">P</th>
+                            <th className="px-3 py-2 text-right">W</th>
+                            <th className="px-3 py-2 text-right">L</th>
+                            <th className="px-3 py-2 text-right">Pts</th>
+                            <th className="px-3 py-2 text-right">Diff</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#E2E8F0]">
+                          {rows.map((r) => (
+                            <tr key={r.team}>
+                              <td className="px-4 py-2.5 font-semibold text-[#0F172A]">{r.team}</td>
+                              <td className="px-3 py-2.5 text-right">{r.played}</td>
+                              <td className="px-3 py-2.5 text-right">{r.won}</td>
+                              <td className="px-3 py-2.5 text-right">{r.lost}</td>
+                              <td className="px-3 py-2.5 text-right font-semibold text-[#1D4ED8]">{r.points}</td>
+                              <td className="px-3 py-2.5 text-right">{r.diff > 0 ? `+${r.diff}` : r.diff}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  );
+                });
+              })()}
             </div>
           )}
 
           {tab === 'Winners' && (
             <div className="space-y-3">
               <h2 className="text-xl font-semibold text-[#0F172A]">Winners</h2>
-              {completedMatches.filter((m) => m.winner_name).length === 0 ? (
-                <p className="text-sm text-[#64748B]">Winners will be listed once finals are completed.</p>
-              ) : (
-                completedMatches
-                  .filter((m) => m.winner_name)
-                  .map((m) => (
-                    <div key={m.id} className="rounded-xl border border-[#DDE3EE] p-4 text-sm">
-                      <span className="font-semibold text-[#1D4ED8]">{m.round_name}:</span>{' '}
-                      <span className="font-semibold text-[#0F172A]">{m.winner_name}</span>
-                    </div>
-                  ))
-              )}
+              {(() => {
+                const cats = tournament.categories?.length ? tournament.categories : [{ id: 0, name: 'Overall' }];
+                const finals = cats
+                  .map((cat) => {
+                    const catFinals = completedMatches.filter(
+                      (m) =>
+                        m.winner_name &&
+                        String(m.round_name || '').toLowerCase().includes('final') &&
+                        !String(m.round_name || '').toLowerCase().includes('semi') &&
+                        !String(m.round_name || '').toLowerCase().includes('quarter') &&
+                        (!m.category_id || m.category_id === cat.id || cat.id === 0)
+                    );
+                    const finalMatch = catFinals[catFinals.length - 1];
+                    if (!finalMatch) return null;
+                    const runnerUp =
+                      finalMatch.winner_name === finalMatch.participant_a_name
+                        ? finalMatch.participant_b_name
+                        : finalMatch.participant_a_name;
+                    return { catName: cat.name, champion: finalMatch.winner_name, runnerUp };
+                  })
+                  .filter(Boolean) as { catName: string; champion: string; runnerUp: string }[];
+
+                if (finals.length === 0) {
+                  return <p className="text-sm text-[#64748B]">Champion and runner-up will appear once each category final is completed.</p>;
+                }
+                return (
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {finals.map((f) => (
+                      <div key={f.catName} className="rounded-xl border border-[#DDE3EE] p-4 space-y-1.5 text-sm">
+                        <div className="text-xs font-semibold uppercase text-[#1D4ED8]">{f.catName}</div>
+                        <div>
+                          <span className="text-xs text-[#64748B]">Champion:</span>{' '}
+                          <span className="font-semibold text-[#0F172A]">{f.champion}</span>
+                        </div>
+                        {f.runnerUp && f.runnerUp !== 'BYE' && (
+                          <div>
+                            <span className="text-xs text-[#64748B]">Runner-up:</span>{' '}
+                            <span className="font-medium text-[#0F172A]">{f.runnerUp}</span>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
           )}
         </div>
