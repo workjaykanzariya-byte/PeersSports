@@ -102,7 +102,9 @@ class OrganisationController extends Controller
 
         $user = $request->user();
         $slug = $data['slug'] ?? (Str::slug($data['name']) . '-' . Str::lower(Str::random(4)));
-        $sports = $data['sports'] ?? ($data['sport_focus'] ? [$data['sport_focus']] : ['Multi-Sport']);
+        $sports = ! empty($data['sports'])
+            ? $data['sports']
+            : (! empty($data['sport_focus']) ? [$data['sport_focus']] : ['Multi-Sport']);
 
         $org = DB::transaction(function () use ($data, $user, $slug, $sports) {
             $org = Organisation::create([

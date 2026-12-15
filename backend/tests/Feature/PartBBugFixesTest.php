@@ -68,4 +68,17 @@ class PartBBugFixesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.status', 'paused');
     }
+
+    public function test_bug2_organisation_store_handles_omitted_sport_focus(): void
+    {
+        $user = User::factory()->create(['handle' => 'orguser', 'athlete_id' => 'PS-ORG001']);
+
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/organisations', [
+                'name' => 'No Focus Club',
+                'city' => 'Pune',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('data.sport_focus', 'Multi-Sport');
+    }
 }
