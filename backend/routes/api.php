@@ -4,6 +4,8 @@ use App\Http\Controllers\Api\V1\AppSyncController;
 use App\Http\Controllers\Api\V1\AuctionController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\MarketplaceController;
+use App\Http\Controllers\Api\V1\MatchScoringController;
+use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrganiserDeskController;
 use App\Http\Controllers\Api\V1\OrganisationController;
 use App\Http\Controllers\Api\V1\OverlayController;
@@ -22,6 +24,8 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword']);
 
     // Public Content & Stats
+    Route::get('/app-config', [PublicContentController::class, 'appConfig']);
+    Route::get('/users/{id}/stats', [PublicContentController::class, 'userStats']);
     Route::get('/stats', [PublicContentController::class, 'stats']);
     Route::get('/faqs', [PublicContentController::class, 'faqs']);
     Route::post('/inquiries', [PublicContentController::class, 'submitInquiry']);
@@ -40,6 +44,9 @@ Route::prefix('v1')->group(function () {
     // Tournaments
     Route::get('/tournaments', [TournamentController::class, 'index']);
     Route::get('/tournaments/{slug}', [TournamentController::class, 'show']);
+    Route::get('/tournaments/{slug}/standings', [TournamentController::class, 'standings']);
+    Route::get('/tournaments/{slug}/winners', [TournamentController::class, 'winners']);
+    Route::get('/matches/{id}/events', [MatchScoringController::class, 'index']);
     Route::post('/tournaments/{slug}/register', [TournamentController::class, 'register']);
 
     // Crew Marketplace
@@ -66,11 +73,18 @@ Route::prefix('v1')->group(function () {
         Route::patch('/profile', [AuthController::class, 'updateProfile']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
 
-        // Unified Website <-> Mobile App Instant Sync
+        // Unified Website <-> Mobile App Instant Sync & Notifications
         Route::get('/sync', [AppSyncController::class, 'sync']);
         Route::get('/sync/stream', [AppSyncController::class, 'stream']);
         Route::post('/devices/register', [AppSyncController::class, 'registerDevice']);
         Route::delete('/devices/{token}', [AppSyncController::class, 'unregisterDevice']);
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
+        Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
+        Route::get('/my/certificates', [PublicContentController::class, 'myCertificates']);
+        Route::get('/my/crew-bookings', [MarketplaceController::class, 'myBookings']);
+        Route::post('/crew-bookings/{id}/accept', [MarketplaceController::class, 'acceptBooking']);
+        Route::post('/crew-bookings/{id}/decline', [MarketplaceController::class, 'declineBooking']);
 
         Route::get('/dashboard', [TournamentController::class, 'myDashboard']);
         Route::get('/my/organisations', [OrganisationController::class, 'myOrganisations']);
@@ -94,6 +108,9 @@ Route::prefix('v1')->group(function () {
         Route::delete('/tournaments/{slug}', [TournamentController::class, 'destroy']);
         Route::post('/tournaments/{slug}/draws', [TournamentController::class, 'generateDraws']);
         Route::patch('/matches/{matchId}/score', [TournamentController::class, 'updateScore']);
+        Route::post('/matches/{id}/events', [MatchScoringController::class, 'storeBatch']);
+        Route::post('/matches/{id}/events/undo', [MatchScoringController::class, 'undo']);
+        Route::post('/tournaments/{slug}/manage/certificates', [OrganiserDeskController::class, 'issueCertificate']);
 
         // Organiser Desk (/tournaments/{slug}/manage)
         Route::get('/tournaments/{slug}/manage', [OrganiserDeskController::class, 'overview']);

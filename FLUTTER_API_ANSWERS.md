@@ -355,5 +355,13 @@ Requires `scorer+` role on the tournament's organisation. Returns:
 
 ---
 
-## 8. Real-Time Connection Settings (Updated in Part C #1)
-- Documented alongside Part C #1 implementation (`config/broadcasting.php`, `routes/channels.php`, `/broadcasting/auth` with Sanctum).
+## 8. Real-Time Broadcasting Connection Settings (Flutter)
+- **Driver:** Configured via `BROADCAST_CONNECTION` (`reverb`, `pusher`, `log`, or `null` in `backend/config/broadcasting.php`).
+- **Env variables (no secrets):**
+  - Reverb: `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_APP_ID`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME`
+  - Pusher: `PUSHER_APP_KEY`, `PUSHER_APP_SECRET`, `PUSHER_APP_ID`, `PUSHER_APP_CLUSTER`, `PUSHER_HOST`, `PUSHER_PORT`, `PUSHER_SCHEME`
+- **Channel Auth Endpoint:** `POST /broadcasting/auth` (outside `/api/v1`), protected by `auth:sanctum`. Send `Authorization: Bearer <SANCTUM_TOKEN>` and `Accept: application/json`.
+- **Private Channels (`backend/routes/channels.php`):**
+  - `private-auction.{id}` (event: `.auction.updated`) — authorized for any signed-in user
+  - `private-match.{id}` (event: `.match.score.updated`) — authorized for any signed-in user
+  - `private-user.{id}` — authorized only when `$user->id === $id`

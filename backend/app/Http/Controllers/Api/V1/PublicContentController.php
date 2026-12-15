@@ -8,8 +8,11 @@ use App\Models\Certificate;
 use App\Models\Faq;
 use App\Models\FixtureMatch;
 use App\Models\Inquiry;
+use App\Models\PlayerStat;
 use App\Models\PlaySession;
+use App\Models\Registration;
 use App\Models\Tournament;
+use App\Models\User;
 use App\Models\Venue;
 use App\Models\VenueBooking;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -54,8 +57,22 @@ class PublicContentController extends Controller
         return response()->json(['data' => Academy::all()]);
     }
 
-    public function venues(): JsonResponse
+    public function venues(Request $request): JsonResponse
     {
+        if ($request->has('page')) {
+            $perPage = min(100, max(1, (int) $request->query('per_page', 15)));
+            $p = Venue::paginate($perPage);
+            return response()->json([
+                'data' => $p->items(),
+                'meta' => [
+                    'current_page' => $p->currentPage(),
+                    'per_page' => $p->perPage(),
+                    'total' => $p->total(),
+                    'last_page' => $p->lastPage(),
+                ],
+            ]);
+        }
+
         return response()->json(['data' => Venue::all()]);
     }
 
@@ -133,5 +150,41 @@ class PublicContentController extends Controller
         ])->render();
 
         return Pdf::loadHTML($html)->setPaper('a4', 'landscape')->download("peers-sports-{$normalized}.pdf");
+    }
+
+    public function appConfig(): JsonResponse
+    {
+        return response()->json(['data' => config('services.app_config')]);
+    }
+
+    public function myCertificates(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $regIds = Registration::where('user_id', $user->id)
+            ->orWhereRaw('LOWER(email) = ?', [strtolower($user->email)])
+            ->pluck('id');
+
+        $certs = Certificate::whereIn('registration_id', $regIds)
+            ->orderByDesc('issued_at')
+            ->get();
+
+        return response()->json(['data' => $certs]);
+    }
+
+    public function userStats(int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+        $stats = PlayerStat::where('user_id', $user->id)->get();
+
+        return response()->json([
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'handle' => $user->handle,
+                'athlete_id' => $user->athlete_id,
+                'photo_url' => $user->photo_url,
+            ],
+            'stats' => $stats,
+        ]);
     }
 }

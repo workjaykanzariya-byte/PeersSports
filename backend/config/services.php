@@ -41,4 +41,18 @@ return [
         'webhook_secret' => env('RAZORPAY_WEBHOOK_SECRET'),
     ],
 
+    'fcm' => [
+        'server_key' => env('FCM_SERVER_KEY'),
+    ],
+
+    'app_config' => [
+        'min_supported_version' => env('APP_MIN_SUPPORTED_VERSION', '1.0.0'),
+        'latest_version' => env('APP_LATEST_VERSION', '1.0.0'),
+        'force_update' => (bool) env('APP_FORCE_UPDATE', false),
+        'android_store_url' => env('APP_ANDROID_STORE_URL', 'https://play.google.com/store/apps/details?id=com.peerssports.app'),
+        'ios_store_url' => env('APP_IOS_STORE_URL', 'https://apps.apple.com/app/peers-sports'),
+        'maintenance' => (bool) env('APP_MAINTENANCE_MODE', false),
+        'online_payments_enabled' => (bool) env('ONLINE_PAYMENTS_ENABLED', false),
+    ],
+
 ];

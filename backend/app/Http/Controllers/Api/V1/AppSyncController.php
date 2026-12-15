@@ -85,7 +85,7 @@ class AppSyncController extends Controller
 
         $crewProfile = CrewProfile::where('user_id', $user->id)->first();
         $crewBookings = CrewBooking::where(function ($q) use ($user, $crewProfile) {
-            $q->where('requester_email', $user->email);
+            $q->where('organizer_id', $user->id);
             if ($crewProfile) {
                 $q->orWhere('crew_profile_id', $crewProfile->id);
             }

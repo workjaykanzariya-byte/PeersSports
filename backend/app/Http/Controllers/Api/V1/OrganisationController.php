@@ -16,10 +16,24 @@ use Illuminate\Validation\ValidationException;
 
 class OrganisationController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $orgs = Organisation::withCount('tournaments')->orderByDesc('members_count')->get();
-        return response()->json(['data' => $orgs]);
+        $query = Organisation::withCount('tournaments')->orderByDesc('members_count');
+        if ($request->has('page')) {
+            $perPage = min(100, max(1, (int) $request->query('per_page', 15)));
+            $p = $query->paginate($perPage);
+            return response()->json([
+                'data' => $p->items(),
+                'meta' => [
+                    'current_page' => $p->currentPage(),
+                    'per_page' => $p->perPage(),
+                    'total' => $p->total(),
+                    'last_page' => $p->lastPage(),
+                ],
+            ]);
+        }
+
+        return response()->json(['data' => $query->get()]);
     }
 
     public function myOrganisations(Request $request): JsonResponse
@@ -239,6 +253,31 @@ class OrganisationController extends Controller
         }
         if ($role !== '') {
             $query->wherePivot('role', $role);
+        }
+
+        if ($request->has('page')) {
+            $perPage = min(100, max(1, (int) $request->query('per_page', 15)));
+            $p = $query->paginate($perPage);
+            $members = collect($p->items())->map(fn ($u) => [
+                'id' => $u->id,
+                'name' => $u->name,
+                'email' => $u->email,
+                'handle' => $u->handle,
+                'athlete_id' => $u->athlete_id,
+                'photo_url' => $u->photo_url,
+                'role' => $u->pivot->role,
+            ]);
+            return response()->json([
+                'data' => $members,
+                'meta' => [
+                    'current_page' => $p->currentPage(),
+                    'per_page' => $p->perPage(),
+                    'total' => $p->total(),
+                    'last_page' => $p->lastPage(),
+                ],
+                'join_code' => $org->join_code,
+                'my_role' => OrganisationPermission::roleForUser($org, $request->user()),
+            ]);
         }
 
         $members = $query->get()->map(fn ($u) => [

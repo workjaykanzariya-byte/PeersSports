@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PeersTransactionalMail;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -141,6 +143,11 @@ class AuthController extends Controller
             ['email' => $user->email],
             ['token' => Hash::make($plainToken), 'created_at' => now()]
         );
+
+        Mail::to($user->email)->send(new PeersTransactionalMail(
+            'Peers Sports Password Reset',
+            "Hi {$user->name},\n\nUse this password reset token: {$plainToken}"
+        ));
 
         return response()->json([
             'message' => 'Password reset token generated. Check your email or use the reset form.',

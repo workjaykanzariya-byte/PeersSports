@@ -33,7 +33,22 @@ class AuctionController extends Controller
             $query->where('sport', $sport);
         }
 
-        return response()->json(['data' => $query->latest('starts_at')->get()]);
+        $query->latest('starts_at');
+        if ($request->has('page')) {
+            $perPage = min(100, max(1, (int) $request->query('per_page', 15)));
+            $p = $query->paginate($perPage);
+            return response()->json([
+                'data' => $p->items(),
+                'meta' => [
+                    'current_page' => $p->currentPage(),
+                    'per_page' => $p->perPage(),
+                    'total' => $p->total(),
+                    'last_page' => $p->lastPage(),
+                ],
+            ]);
+        }
+
+        return response()->json(['data' => $query->get()]);
     }
 
     public function show(Request $request, string $slug): JsonResponse

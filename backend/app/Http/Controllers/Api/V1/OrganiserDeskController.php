@@ -3,18 +3,22 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Mail\PeersTransactionalMail;
 use App\Models\Auction;
 use App\Models\AuctionPlayer;
 use App\Models\AuctionTeam;
+use App\Models\Certificate;
 use App\Models\FixtureMatch;
 use App\Models\Registration;
 use App\Models\Tournament;
 use App\Models\TournamentCategory;
 use App\Models\User;
+use App\Services\NotificationDispatcher;
 use App\Services\OrganisationPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -66,11 +70,74 @@ class OrganiserDeskController extends Controller
 
         if ($data['action'] === 'approve') {
             $reg->update(['status' => 'confirmed', 'payment_status' => $reg->amount_inr > 0 ? 'paid' : 'free']);
+            if ($t->qr_pass_on_approval ?? true) {
+                $note = $t->approval_note ? "\n\nNote from organiser: {$t->approval_note}" : '';
+                Mail::to($reg->email)->send(new PeersTransactionalMail(
+                    "Registration confirmed: {$t->title}",
+                    "Hi {$reg->participant_name},\n\nYour registration for {$t->title} is confirmed!\nPass Code / QR: {$reg->pass_code}{$note}"
+                ));
+            }
+            if ($reg->user_id) {
+                NotificationDispatcher::notifyUser(
+                    (int) $reg->user_id,
+                    'registration_approved',
+                    'Registration Confirmed',
+                    "Your entry for {$t->title} is confirmed (Pass: {$reg->pass_code}).",
+                    ['tournament_id' => $t->id, 'registration_id' => $reg->id, 'pass_code' => $reg->pass_code]
+                );
+            }
         } else {
             $reg->update(['status' => 'cancelled']);
+            if ($t->email_on_rejection ?? true) {
+                Mail::to($reg->email)->send(new PeersTransactionalMail(
+                    "Registration update: {$t->title}",
+                    "Hi {$reg->participant_name},\n\nYour registration for {$t->title} could not be approved and has been cancelled."
+                ));
+            }
+            if ($reg->user_id) {
+                NotificationDispatcher::notifyUser(
+                    (int) $reg->user_id,
+                    'registration_rejected',
+                    'Registration Cancelled',
+                    "Your entry for {$t->title} was not approved.",
+                    ['tournament_id' => $t->id, 'registration_id' => $reg->id]
+                );
+            }
         }
 
         return response()->json(['data' => $reg->fresh()]);
+    }
+
+    public function issueCertificate(Request $request, string $slug): JsonResponse
+    {
+        $t = Tournament::where('slug', $slug)->with('organisation')->firstOrFail();
+        OrganisationPermission::authorize($t->organisation, $request->user(), 'admin');
+
+        $data = $request->validate([
+            'registration_id' => 'nullable|integer|exists:registrations,id',
+            'recipient_name' => 'required_without:registration_id|string|max:140',
+            'achievement' => 'required|string|max:140',
+        ]);
+
+        $reg = ! empty($data['registration_id'])
+            ? Registration::where('tournament_id', $t->id)->findOrFail($data['registration_id'])
+            : null;
+
+        $recipient = $data['recipient_name'] ?? $reg?->participant_name;
+        do {
+            $code = 'PS-' . strtoupper(Str::random(8));
+        } while (Certificate::where('verification_code', $code)->exists());
+
+        $cert = Certificate::create([
+            'tournament_id' => $t->id,
+            'registration_id' => $reg?->id,
+            'recipient_name' => $recipient,
+            'achievement' => $data['achievement'],
+            'verification_code' => $code,
+            'issued_at' => now(),
+        ]);
+
+        return response()->json(['data' => $cert], 201);
     }
 
     public function updateRegistration(Request $request, string $slug, int $regId): JsonResponse

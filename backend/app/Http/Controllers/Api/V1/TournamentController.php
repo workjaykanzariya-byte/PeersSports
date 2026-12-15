@@ -4,14 +4,18 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Events\MatchScoreUpdated;
 use App\Http\Controllers\Controller;
+use App\Mail\PeersTransactionalMail;
 use App\Models\FixtureMatch;
 use App\Models\Organisation;
 use App\Models\Registration;
 use App\Models\Tournament;
 use App\Models\TournamentCategory;
 use App\Services\OrganisationPermission;
+use App\Services\Scoring\MatchScoringService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -322,7 +326,7 @@ class TournamentController extends Controller
                 }
                 $q->orWhereRaw('LOWER(email) = ?', [$normalizedEmail])
                     ->orWhere('phone', trim($data['phone']));
-                if ($normalizedPhone !== '') {
+                if ($normalizedPhone !== '' && DB::getDriverName() === 'pgsql') {
                     $q->orWhereRaw("regexp_replace(phone, '\\D', '', 'g') = ?", [$normalizedPhone]);
                 }
             })
@@ -360,6 +364,13 @@ class TournamentController extends Controller
             'payment_status' => $paymentStatus,
             'status' => $status,
         ]);
+
+        if ($tournament->email_on_submit ?? true) {
+            Mail::to($registration->email)->send(new PeersTransactionalMail(
+                "Registration submitted: {$tournament->title}",
+                "Hi {$registration->participant_name},\n\nYour registration for {$tournament->title} ({$category->name}) has been received.\nPass Code: {$registration->pass_code}\nStatus: {$registration->status}"
+            ));
+        }
 
         return response()->json([
             'data' => $registration,
@@ -436,15 +447,105 @@ class TournamentController extends Controller
         ]);
 
         $match->update($data);
+        $fresh = $match->fresh();
 
         broadcast(new MatchScoreUpdated(
             $match->tournament_id,
             $match->id,
             $match->court_name,
-            $match->fresh()->toArray()
+            $fresh->toArray()
         ));
 
-        return response()->json(['data' => $match->fresh()]);
+        if ($fresh->status === 'completed') {
+            app(MatchScoringService::class)->advanceKnockoutIfReady($fresh);
+        }
+
+        return response()->json(['data' => $fresh]);
+    }
+
+    public function standings(Request $request, string $slug): JsonResponse
+    {
+        $tournament = Tournament::where('slug', $slug)->with(['categories', 'fixtures'])->firstOrFail();
+        $categoryId = $request->query('category_id');
+        $cats = $tournament->categories->when($categoryId, fn ($c) => $c->where('id', (int) $categoryId));
+        if ($cats->isEmpty()) {
+            $cats = collect([(object) ['id' => 0, 'name' => 'General']]);
+        }
+
+        $completed = $tournament->fixtures->filter(
+            fn ($m) => $m->status === 'completed'
+                && strcasecmp((string) $m->participant_a_name, 'BYE') !== 0
+                && strcasecmp((string) $m->participant_b_name, 'BYE') !== 0
+        );
+
+        $tables = [];
+        foreach ($cats as $cat) {
+            $catMatches = $completed->filter(fn ($m) => ! $m->category_id || (int) $m->category_id === (int) $cat->id || (int) $cat->id === 0);
+            $stats = [];
+            $ensure = function (string $name) use (&$stats) {
+                if (! isset($stats[$name])) {
+                    $stats[$name] = ['team' => $name, 'played' => 0, 'won' => 0, 'lost' => 0, 'points' => 0, 'difference' => 0];
+                }
+            };
+            foreach ($catMatches as $m) {
+                $ensure($m->participant_a_name);
+                $ensure($m->participant_b_name);
+                $stats[$m->participant_a_name]['played']++;
+                $stats[$m->participant_b_name]['played']++;
+                $sa = (int) preg_replace('/[^0-9-].*$/', '', (string) ($m->score_a ?? '0'));
+                $sb = (int) preg_replace('/[^0-9-].*$/', '', (string) ($m->score_b ?? '0'));
+                $stats[$m->participant_a_name]['difference'] += ($sa - $sb);
+                $stats[$m->participant_b_name]['difference'] += ($sb - $sa);
+                if ($m->winner_name === $m->participant_a_name) {
+                    $stats[$m->participant_a_name]['won']++;
+                    $stats[$m->participant_a_name]['points'] += 2;
+                    $stats[$m->participant_b_name]['lost']++;
+                } elseif ($m->winner_name === $m->participant_b_name) {
+                    $stats[$m->participant_b_name]['won']++;
+                    $stats[$m->participant_b_name]['points'] += 2;
+                    $stats[$m->participant_a_name]['lost']++;
+                } else {
+                    $stats[$m->participant_a_name]['points'] += 1;
+                    $stats[$m->participant_b_name]['points'] += 1;
+                }
+            }
+            $rows = array_values($stats);
+            usort($rows, fn ($a, $b) => ($b['points'] <=> $a['points']) ?: ($b['difference'] <=> $a['difference']) ?: ($b['won'] <=> $a['won']));
+            $tables[] = ['category_id' => $cat->id, 'category_name' => $cat->name, 'rows' => $rows];
+        }
+
+        return response()->json(['data' => $tables]);
+    }
+
+    public function winners(string $slug): JsonResponse
+    {
+        $tournament = Tournament::where('slug', $slug)->with(['categories', 'fixtures'])->firstOrFail();
+        $cats = $tournament->categories->isNotEmpty() ? $tournament->categories : collect([(object) ['id' => 0, 'name' => 'Overall']]);
+        $completed = $tournament->fixtures->where('status', 'completed');
+
+        $winners = [];
+        foreach ($cats as $cat) {
+            $final = $completed->filter(function ($m) use ($cat) {
+                $r = strtolower((string) $m->round_name);
+                return ! empty($m->winner_name)
+                    && str_contains($r, 'final')
+                    && ! str_contains($r, 'semi')
+                    && ! str_contains($r, 'quarter')
+                    && (! $m->category_id || (int) $m->category_id === (int) $cat->id || (int) $cat->id === 0);
+            })->last();
+
+            if ($final) {
+                $runnerUp = $final->winner_name === $final->participant_a_name ? $final->participant_b_name : $final->participant_a_name;
+                $winners[] = [
+                    'category_id' => $cat->id,
+                    'category_name' => $cat->name,
+                    'champion' => $final->winner_name,
+                    'runner_up' => strcasecmp((string) $runnerUp, 'BYE') === 0 ? null : $runnerUp,
+                ];
+            }
+        }
+
+        return response()->json(['data' => $winners]);
     }
 
     public function myDashboard(Request $request): JsonResponse
