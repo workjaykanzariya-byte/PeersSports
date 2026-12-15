@@ -15,6 +15,7 @@ use App\Models\VenueBooking;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class PublicContentController extends Controller
 {
@@ -63,9 +64,22 @@ class PublicContentController extends Controller
         $venue = Venue::findOrFail($id);
         $data = $request->validate([
             'court_name' => 'required|string|max:60',
-            'booking_date' => 'required|date',
+            'booking_date' => 'required|date|after_or_equal:today',
             'time_slot' => 'required|string|max:40',
         ]);
+
+        $overlap = VenueBooking::where('venue_id', $venue->id)
+            ->where('court_name', $data['court_name'])
+            ->whereDate('booking_date', $data['booking_date'])
+            ->where('time_slot', $data['time_slot'])
+            ->where('status', '!=', 'cancelled')
+            ->exists();
+
+        if ($overlap) {
+            throw ValidationException::withMessages([
+                'time_slot' => 'This court and time slot is already booked.',
+            ]);
+        }
 
         $booking = VenueBooking::create([
             'venue_id' => $venue->id,

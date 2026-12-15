@@ -182,4 +182,38 @@ class PartBBugFixesTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
     }
+
+    public function test_bug5_venue_booking_rejects_past_dates_and_overlapping_slots(): void
+    {
+        $venue = \App\Models\Venue::create([
+            'name' => 'Turf Arena',
+            'sports' => ['football'],
+            'city' => 'Mumbai',
+            'address' => 'Andheri West',
+            'hourly_rate_inr' => 1200,
+        ]);
+
+        // Past date rejected with 422
+        $this->postJson("/api/v1/venues/{$venue->id}/book", [
+            'court_name' => 'Turf 1',
+            'booking_date' => now()->subDay()->toDateString(),
+            'time_slot' => '18:00-19:00',
+        ])->assertStatus(422);
+
+        $futureDate = now()->addDays(2)->toDateString();
+
+        // First booking succeeds
+        $this->postJson("/api/v1/venues/{$venue->id}/book", [
+            'court_name' => 'Turf 1',
+            'booking_date' => $futureDate,
+            'time_slot' => '18:00-19:00',
+        ])->assertCreated();
+
+        // Overlapping slot rejected with 422
+        $this->postJson("/api/v1/venues/{$venue->id}/book", [
+            'court_name' => 'Turf 1',
+            'booking_date' => $futureDate,
+            'time_slot' => '18:00-19:00',
+        ])->assertStatus(422);
+    }
 }
