@@ -32,21 +32,39 @@ class PaymentController extends Controller
             'payable_id' => 'required|integer',
         ]);
 
+        $user = $request->user('sanctum');
+        if (! $user) {
+            abort(401, 'Unauthenticated.');
+        }
+
         [$modelClass, $amountInr, $prefill] = match ($data['payable_type']) {
-            'registration' => (function () use ($data) {
+            'registration' => (function () use ($data, $user) {
                 $reg = Registration::findOrFail($data['payable_id']);
+                $owns = ($reg->user_id && (int) $reg->user_id === (int) $user->id)
+                    || (! $reg->user_id && strtolower((string) $reg->email) === strtolower((string) $user->email));
+                if (! $owns) {
+                    abort(403, 'You do not own this registration.');
+                }
                 return [Registration::class, (int) $reg->amount_inr, [
                     'name' => $reg->participant_name,
                     'email' => $reg->email,
                     'contact' => $reg->phone,
                 ]];
             })(),
-            'venue_booking' => (function () use ($data) {
+            'venue_booking' => (function () use ($data, $user) {
                 $booking = VenueBooking::findOrFail($data['payable_id']);
+                if ((int) $booking->user_id !== (int) $user->id) {
+                    abort(403, 'You do not own this venue booking.');
+                }
                 return [VenueBooking::class, (int) $booking->amount_inr, []];
             })(),
-            'auction_player' => (function () use ($data) {
+            'auction_player' => (function () use ($data, $user) {
                 $player = AuctionPlayer::with('auction')->findOrFail($data['payable_id']);
+                $owns = ($player->user_id && (int) $player->user_id === (int) $user->id)
+                    || ((int) ($player->auction?->organizer_id ?? 0) === (int) $user->id);
+                if (! $owns) {
+                    abort(403, 'You do not own this auction player entry.');
+                }
                 return [AuctionPlayer::class, (int) ($player->auction?->registration_fee ?? 0), [
                     'name' => $player->name,
                 ]];
@@ -103,7 +121,9 @@ class PaymentController extends Controller
             $data['razorpay_payment_id'],
             $data['razorpay_signature']
         )) {
-            $payment->update(['status' => 'failed']);
+            if ($payment->status !== 'paid') {
+                $payment->update(['status' => 'failed']);
+            }
             return response()->json(['message' => 'Invalid Razorpay signature.'], 422);
         }
 

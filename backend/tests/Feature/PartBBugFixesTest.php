@@ -81,4 +81,70 @@ class PartBBugFixesTest extends TestCase
             ->assertCreated()
             ->assertJsonPath('data.sport_focus', 'Multi-Sport');
     }
+
+    public function test_bug3_payment_order_checks_ownership_and_verify_never_downgrades_paid(): void
+    {
+        $owner = User::factory()->create(['handle' => 'pay1', 'athlete_id' => 'PS-PAY001']);
+        $other = User::factory()->create(['handle' => 'pay2', 'athlete_id' => 'PS-PAY002']);
+
+        $org = Organisation::create([
+            'owner_id' => $owner->id,
+            'name' => 'Pay Org',
+            'slug' => 'pay-org',
+            'sport_focus' => 'Cricket',
+            'city' => 'Mumbai',
+        ]);
+        $t = \App\Models\Tournament::create([
+            'organisation_id' => $org->id,
+            'created_by' => $owner->id,
+            'title' => 'Pay Cup',
+            'slug' => 'pay-cup',
+            'sport' => 'cricket',
+            'format' => 'knockout',
+            'city' => 'Mumbai',
+            'venue' => 'Ground',
+            'start_date' => now()->addDays(5),
+            'end_date' => now()->addDays(6),
+            'payment_method' => 'upi',
+        ]);
+        $cat = $t->categories()->create(['name' => 'Open', 'entry_type' => 'individual', 'entry_fee' => 500]);
+        $reg = \App\Models\Registration::create([
+            'tournament_id' => $t->id,
+            'category_id' => $cat->id,
+            'user_id' => $owner->id,
+            'participant_name' => $owner->name,
+            'email' => $owner->email,
+            'phone' => '9999999999',
+            'amount_inr' => 500,
+        ]);
+
+        // Different user cannot create order for owner's registration
+        $this->actingAs($other, 'sanctum')
+            ->postJson('/api/v1/payments/razorpay/order', [
+                'payable_type' => 'registration',
+                'payable_id' => $reg->id,
+            ])
+            ->assertStatus(403);
+
+        // Paid payment is never downgraded to failed on bad verify call
+        $payment = \App\Models\Payment::create([
+            'payable_type' => \App\Models\Registration::class,
+            'payable_id' => $reg->id,
+            'user_id' => $owner->id,
+            'provider' => 'razorpay',
+            'razorpay_order_id' => 'order_paid_1',
+            'amount_paise' => 50000,
+            'currency' => 'INR',
+            'status' => 'paid',
+            'receipt' => 'rcpt_1',
+        ]);
+
+        $this->postJson('/api/v1/payments/razorpay/verify', [
+            'razorpay_order_id' => 'order_paid_1',
+            'razorpay_payment_id' => 'pay_x',
+            'razorpay_signature' => 'bad_sig',
+        ])->assertStatus(422);
+
+        $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => 'paid']);
+    }
 }
