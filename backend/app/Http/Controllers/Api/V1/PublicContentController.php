@@ -109,7 +109,8 @@ class PublicContentController extends Controller
 
     public function certificatePdf(string $code)
     {
-        $cert = Certificate::where('verification_code', $code)->firstOrFail();
+        $normalized = strtoupper(trim($code));
+        $cert = Certificate::where('verification_code', $normalized)->firstOrFail();
         $tournament = Tournament::find($cert->tournament_id);
 
         $html = view('certificates.template', [
@@ -117,6 +118,6 @@ class PublicContentController extends Controller
             'tournament' => $tournament,
         ])->render();
 
-        return Pdf::loadHTML($html)->setPaper('a4', 'landscape')->download("peers-sports-{$code}.pdf");
+        return Pdf::loadHTML($html)->setPaper('a4', 'landscape')->download("peers-sports-{$normalized}.pdf");
     }
 }

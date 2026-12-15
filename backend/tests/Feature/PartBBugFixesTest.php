@@ -147,4 +147,39 @@ class PartBBugFixesTest extends TestCase
 
         $this->assertDatabaseHas('payments', ['id' => $payment->id, 'status' => 'paid']);
     }
+
+    public function test_bug4_certificate_pdf_normalizes_code_case(): void
+    {
+        $owner = User::factory()->create(['handle' => 'cert1', 'athlete_id' => 'PS-CRT001']);
+        $org = Organisation::create([
+            'owner_id' => $owner->id,
+            'name' => 'Cert Org',
+            'slug' => 'cert-org',
+            'sport_focus' => 'Tennis',
+            'city' => 'Delhi',
+        ]);
+        $t = \App\Models\Tournament::create([
+            'organisation_id' => $org->id,
+            'created_by' => $owner->id,
+            'title' => 'Cert Open',
+            'slug' => 'cert-open',
+            'sport' => 'tennis',
+            'format' => 'knockout',
+            'city' => 'Delhi',
+            'venue' => 'Club',
+            'start_date' => now()->subDays(2),
+            'end_date' => now()->subDay(),
+        ]);
+        \App\Models\Certificate::create([
+            'tournament_id' => $t->id,
+            'recipient_name' => 'Test Winner',
+            'achievement' => 'Champion',
+            'verification_code' => 'PS-DEMO-9999',
+            'issued_at' => now(),
+        ]);
+
+        $this->get('/api/v1/certificates/ps-demo-9999/pdf')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
 }
