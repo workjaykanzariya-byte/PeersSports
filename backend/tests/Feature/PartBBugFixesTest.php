@@ -216,4 +216,27 @@ class PartBBugFixesTest extends TestCase
             'time_slot' => '18:00-19:00',
         ])->assertStatus(422);
     }
+
+    public function test_bug6_upload_controller_enforces_auth_and_file_validation(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        // Unauthenticated rejected
+        $this->postJson('/api/v1/uploads')->assertStatus(401);
+
+        $user = User::factory()->create(['handle' => 'up1', 'athlete_id' => 'PS-UPL001']);
+
+        // Invalid extension rejected
+        $badFile = \Illuminate\Http\UploadedFile::fake()->create('malware.exe', 10);
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/uploads', ['file' => $badFile])
+            ->assertStatus(422);
+
+        // Valid PDF upload succeeds
+        $goodFile = \Illuminate\Http\UploadedFile::fake()->create('rulebook.pdf', 100, 'application/pdf');
+        $this->actingAs($user, 'sanctum')
+            ->postJson('/api/v1/uploads', ['file' => $goodFile, 'folder' => 'rulebooks'])
+            ->assertCreated()
+            ->assertJsonStructure(['url', 'path']);
+    }
 }
