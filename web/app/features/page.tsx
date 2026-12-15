@@ -32,7 +32,7 @@ const GROUPS = [
     items: [
       { name: 'Club communities', desc: 'Build followers, share updates, and grow repeat participation.' },
       { name: 'Play sessions', desc: 'Host open pickup games and track player slots.' },
-      { name: 'Academy & venue bookings', desc: 'Manage training batches and court slot bookings.' },
+      { name: 'Academy & venue bookings', desc: 'Manage training batches and court slot bookings with Razorpay.' },
       { name: 'Crew marketplace', desc: 'Hire verified scorers, umpires, commentators, and live streamers.' },
     ],
   },
@@ -48,7 +48,7 @@ export default function FeaturesPage() {
             Built for clubs, academies, and associations
           </h1>
           <p className="mt-4 text-lg text-[#64748B]">
-            One connected platform for registrations, UPI &amp; bank tracking, draws, live scoring,
+            One connected platform for registrations, Razorpay collections, draws, live scoring,
             stream overlays, crew bookings, and player auctions.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">

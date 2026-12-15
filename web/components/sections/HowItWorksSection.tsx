@@ -19,14 +19,14 @@ const CAPABILITIES = [
     title: 'Publish & registrations',
     icon: CalendarCheck,
     summary:
-      'Launch a public tournament page in minutes with categories, entry fees, individual/doubles/team sign-ups, and UPI or bank payments.',
+      'Launch a public tournament page in minutes with categories, entry fees, individual/doubles/team sign-ups, and instant Razorpay checkout.',
     bullets: [
       'Custom categories, age groups & entry caps',
       'Individual, doubles & full-team registration forms',
-      'Free, UPI, bank & cash entry tracking with proof verification',
+      'Instant Razorpay payments with automated receipts & verification',
     ],
     previewTitle: 'Men’s Singles Open · ₹750',
-    previewMeta: 'UPI & Bank Payments · 48 / 64 Slots Filled',
+    previewMeta: 'Razorpay Checkout Enabled · 48 / 64 Slots Filled',
   },
   {
     id: 'draws',

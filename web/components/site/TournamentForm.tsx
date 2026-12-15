@@ -6,7 +6,6 @@ import { useQuery } from '@tanstack/react-query';
 import { Plus, Trash2 } from 'lucide-react';
 import { api, API_BASE_URL, getAuthToken } from '@/lib/api/client';
 import { GalaxyButton } from '@/components/galaxy-button';
-import { ALL_COUNTRIES as COUNTRIES } from '@/lib/data/countries';
 import type { Organisation } from '@/lib/api/types';
 
 const STEPS = ['Basics', 'Divisions & Fees', 'Registration & Payment', 'Venue & Uploads', 'Preview & Publish'];
@@ -29,6 +28,7 @@ const SPORTS = [
 ];
 
 const DIVISION_PRESETS = ['U9', 'U11', 'U13', 'U15', 'U17', 'U19', 'U21', 'Open', '35+', '45+', "Women's", 'Mixed'];
+const COUNTRIES = ['India', 'United Arab Emirates', 'Singapore', 'United Kingdom', 'United States', 'Other'];
 
 const PAYMENT_METHODS = [
   { value: 'free', label: 'Free' },
@@ -37,11 +37,12 @@ const PAYMENT_METHODS = [
   { value: 'upi_and_bank', label: 'UPI and bank' },
   { value: 'cash', label: 'Cash' },
   { value: 'contact_organiser', label: 'Contact organiser' },
+  { value: 'razorpay', label: 'Razorpay Online Checkout' },
 ];
 
 export interface CustomQuestion {
   label: string;
-  type: 'text' | 'number' | 'date' | 'date_of_birth' | 'dropdown';
+  type: 'text' | 'number' | 'date_of_birth' | 'dropdown';
   options?: string[];
   required?: boolean;
 }
@@ -50,15 +51,13 @@ export function TournamentForm({
   mode,
   initialOrgId,
   initial,
-  initialStep = 0,
 }: {
   mode: 'create' | 'edit';
   initialOrgId?: string;
   initial?: any;
-  initialStep?: number;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState(Math.max(0, Math.min(4, initialStep)));
+  const [step, setStep] = useState(0);
   const [err, setErr] = useState<string | null>(null);
 
   const { data: myOrgs } = useQuery({
@@ -468,7 +467,6 @@ export function TournamentForm({
                     >
                       <option value="text">Text</option>
                       <option value="number">Number</option>
-                      <option value="date">Date</option>
                       <option value="date_of_birth">Date of Birth (Age Rule)</option>
                       <option value="dropdown">Dropdown Options</option>
                     </select>
@@ -476,14 +474,6 @@ export function TournamentForm({
                       <Trash2 className="h-4 w-4 mx-auto" />
                     </button>
                   </div>
-                  <label className="inline-flex items-center gap-2 text-xs text-[#64748B]">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(q.required)}
-                      onChange={(e) => setQuestions((prev) => prev.map((x, i) => (i === idx ? { ...x, required: e.target.checked } : x)))}
-                    />
-                    Required question
-                  </label>
                   {q.type === 'dropdown' && (
                     <input
                       value={(q.options ?? []).join(', ')}
